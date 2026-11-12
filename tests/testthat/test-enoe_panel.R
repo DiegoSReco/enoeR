@@ -87,11 +87,30 @@ test_that("n_ent_ok is NA for ENOE-N phone records and evaluated from 2023", {
   old <- list(enoe_2021_t1 = mk(5L, 2L), enoe_2021_t2 = mk(9L, 2L))
   p <- enoe_panel(old, "person")
   expect_true(is.na(p$n_ent_ok[2]))
-  new <- list(enoe_2023_t1 = mk(1L, 1L), enoe_2023_t2 = mk(2L, 2L),
+  # 2023+: the phone sample rotates on its own (n_ent 1-5 within tipo 2)
+  new <- list(enoe_2023_t1 = mk(1L, 2L), enoe_2023_t2 = mk(2L, 2L),
               enoe_2023_t3 = mk(5L, 2L))
   p <- enoe_panel(new, "person")
   expect_equal(p$n_ent_ok, c(NA, TRUE, NA))   # 3rd record starts a new spell
   expect_equal(p$spell, c(1L, 1L, 2L))
+  expect_true(all(grepl("-t2#", p$panel_id)))
+})
+
+test_that("from 2023 tipo 1 and tipo 2 records sharing a key are different units", {
+  # Same ENT-CON-V_SEL-N_HOG-H_MUD-N_REN in both samples, different persons
+  q <- function(n_ent, eda) mk_q(c(1L, 1L), n_ent = n_ent, eda = eda, tipo = c(1L, 2L))
+  x <- list(enoe_2023_t1 = q(c(1L, 3L), c(30L, 60L)),
+            enoe_2023_t2 = q(c(2L, 4L), c(30L, 60L)))
+  p <- enoe_panel(x, "person")
+  expect_equal(nrow(p), 4L)                                  # nothing dropped
+  expect_equal(attr(p, "enoe_checks")$phone_months_dropped, 0L)
+  expect_equal(uniqueN(p$panel_id), 2L)
+  expect_true(all(p$n_ent_ok %in% c(NA, TRUE)))
+  expect_equal(p[tipo == 2L, eda], c(60L, 60L))
+  # a face-to-face unit is not matched to a phone unit with the same key
+  y <- list(enoe_2023_t1 = mk_q(1L, 1L, 30L, tipo = 1L),
+            enoe_2023_t2 = mk_q(1L, 3L, 60L, tipo = 2L))
+  expect_equal(uniqueN(enoe_panel(y, "person")$panel_id), 2L)
 })
 
 test_that("reused slot after the 5th interview starts a new spell", {

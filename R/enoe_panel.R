@@ -38,10 +38,18 @@
 #'   and the others are counted in the checks. For these records `n_ent`
 #'   counts months (5 to 11), so `n_ent_ok` is `NA` when either record of a
 #'   pair is an ENOE-N phone record.
-#' * 2023 Q1 onwards: INEGI states that phone interviews take place from the
-#'   second interview within the usual rotation. These records are treated
-#'   like any other and `n_ent_ok` is evaluated. This coding of `tipo` in 2023+
-#'   is not detailed in the documents used; review the flags on real data.
+#' * 2023 Q1 onwards: the phone records (`tipo == 2`) are a separate rotating
+#'   sample with their own `n_ent` 1-5, and their identification keys repeat
+#'   those of different face-to-face dwellings (checked on the SDEM of
+#'   2023 Q1 - 2026 Q2, complete interviews: the person key alone has up to
+#'   26,980 duplicates per quarter, the key plus `tipo` none; with the split,
+#'   all of about 3 million person links between consecutive quarters have
+#'   consistent `n_ent`, and 24 / 7 have inconsistent age / sex). INEGI's tracking note also
+#'   identifies dwellings by `ENT, CON, V_SEL` "cuando TIPO = 1" or "= 2".
+#'   So from 2023 `slot_id` gets the suffix `-t2` for `tipo == 2` records,
+#'   which are followed only within the phone sample, and `n_ent_ok` is
+#'   evaluated. Links between 2022 Q4 (ENOE-N) and 2023 Q1 phone records are
+#'   therefore not made.
 #'
 #' Use `fac_tri` (quarterly) or `fac_men` (monthly, with `mes_cal`) as weights
 #' from 2020 Q3; `fac` before.
@@ -152,6 +160,14 @@ enoe_panel <- function(enoe_list_output, level = c("person", "household"),
   # key can come back with n_ent = 1 for a different household or person.
   data.table::set(panel, j = "slot_id",
                   value = do.call(paste, c(id_parts, sep = "-")))
+  # From 2023 the phone sample (tipo == 2) is its own rotating sample whose
+  # keys repeat those of other (face-to-face) dwellings: keep it apart.
+  if ("tipo" %in% names(panel)) {
+    sep2 <- panel[["tipo"]] %in% 2L & panel[["year"]] >= 2023L
+    if (any(sep2))
+      data.table::set(panel, i = which(sep2), j = "slot_id",
+                      value = paste0(panel[["slot_id"]][sep2], "-t2"))
+  }
 
   # Phone households can have up to three monthly records per quarter
   n_phone_multi <- 0L
