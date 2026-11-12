@@ -2,6 +2,31 @@
 
 ## New features
 
+* `enoe_panel_transitions()`: weighted transitions of persons between
+  consecutive quarters of an `enoe_panel()` among *formal* (`clase2 == 1` and
+  `emp_ppal == 2`), *informal* (`emp_ppal == 1`), *desempleo* (`clase2 == 2`)
+  and *PNEA* (`clase1 == 2`), plus *salio del panel* and *entra al panel*.
+  Returns `n` (origin-quarter weights), `n_dest` (destination-quarter
+  weights), `n_unweighted`, `share_of_origin` ("where do they go?") and
+  `share_of_destination` ("where do they come from?"); optional design-based
+  standard errors with `survey` (`se = TRUE`). Quarters that are not
+  consecutive (2020 Q2) are never linked; retention by quarter and by origin
+  state is attached. `entrants = "residual"` keeps origin weights for every
+  followed flow and makes *entra al panel* the residual of the destination
+  stock (one flow matrix whose Sankey nodes add up; this reproduces
+  CONASAMI's origin view).
+
+* `enoe_transitions_plot()`: stacked bars of the destination (or origin) of
+  the people in one state, and `enoe_panel_sankey()`: multi-quarter Sankey
+  diagram drawn with `ggplot2` only.
+
+* `data-raw/replicate_conasami_transitions.R`: validation against CONASAMI,
+  "Informe mensual sobre el comportamiento de la economia, Agosto 2026"
+  (transitions 2023 Q1 - 2026 Q2).
+
+* `survey` added to Suggests. Documentation is now generated with roxygen2
+  (`man/`).
+
 * `enoe_list()`: Retrieve the full catalogue of available ENOE quarters.
   Returns a `data.frame` with columns `year`, `quarter`, `survey` (ENOE /
   ENOE-N), and `url`, covering 2005 Q1 through the latest published period.
@@ -12,6 +37,18 @@
   columns sourced from the official INEGI data dictionary. Accepts a `module`
   argument (`"sdem"`, `"coe1t"`, etc.) and an optional `lang` argument
   (`"es"` / `"en"`) for label language.
+
+## Bug fixes
+
+* `enoe_panel()`: from 2023 Q1 the phone sample (`tipo == 2`) is a separate
+  rotating sample whose identification keys repeat those of other,
+  face-to-face dwellings (person-key collisions in the complete-interview
+  universe: 26,980 in 2023 Q1, falling to 0 in 2025 Q2 and 13,221 in
+  2026 Q2; the key plus `tipo` is always unique). Colliding records were
+  treated as duplicated monthly phone records and dropped, and a
+  face-to-face person could be matched to a phone person with the same key.
+  They now get their own `slot_id` (suffix `-t2`). Quarters before 2023 are
+  unchanged.
 
 # enoeR 0.1.0
 

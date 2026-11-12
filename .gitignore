@@ -25,3 +25,6 @@ Thumbs.db
 # Temp / cache
 *.zip
 *.csv
+
+# Replication outputs (data-raw scripts)
+/data-raw/output/

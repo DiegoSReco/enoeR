@@ -14,20 +14,27 @@ export(enoe_panel)
 export(enoe_panel_diagram)
 export(enoe_panel_flow)
 export(enoe_panel_plot)
+export(enoe_panel_sankey)
+export(enoe_panel_transitions)
 export(enoe_reference)
 export(enoe_schema)
 export(enoe_stack)
+export(enoe_transitions_plot)
 export(inegi_series)
-importFrom(curl,curl_download)
-importFrom(curl,curl_fetch_memory)
-importFrom(data.table,as.data.table)
-importFrom(data.table,copy)
-importFrom(data.table,data.table)
-importFrom(data.table,fifelse)
-importFrom(data.table,fread)
-importFrom(data.table,rbindlist)
-importFrom(data.table,set)
-importFrom(data.table,setnames)
-importFrom(data.table,setorderv)
-importFrom(data.table,shift)
+importFrom(curl,
+  curl_download,
+  curl_fetch_memory
+)
+importFrom(data.table,
+  as.data.table,
+  copy,
+  data.table,
+  fifelse,
+  fread,
+  rbindlist,
+  set,
+  setnames,
+  setorderv,
+  shift
+)
 importFrom(glue,glue)
