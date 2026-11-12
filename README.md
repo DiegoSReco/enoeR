@@ -161,8 +161,10 @@ so at most 4/5 of the sample can be followed between consecutive quarters.
 - By default the **complete sample** is used (face-to-face and phone). In
   2020 Q3-2022 Q4 (ENOE-N) phone households are interviewed monthly, so one
   record per id and quarter is kept (`phone_month = "first"` or `"last"`) and
-  `n_ent` counts months for them. From 2023 phone interviews follow the usual
-  rotation.
+  `n_ent` counts months for them. From 2023 the phone sample (`tipo == 2`)
+  is its own quarterly rotation (`n_ent` 1-5) whose keys repeat those of
+  other, face-to-face dwellings, so its `slot_id` gets the suffix `-t2` and it
+  is followed only within the phone sample (checked on 2023 Q1-2026 Q2 SDEM).
 - 2020 Q2 has no ENOE data, so the 2020 Q1 to Q3 gap is two calendar quarters.
 - Output columns: `panel_id`, `slot_id`, `spell`, `period`, `year`, `quarter`,
   `period_idx`, `wave`, `n_obs`, `gap`, plus `n_ent_ok`, `age_ok` and `sex_ok`
@@ -255,6 +257,53 @@ A COE record exists only for residents with `r_def = 00`, `c_res` 1 or 3 and
 `eda` 12-98. From 2020 Q3, `tipo` and `mes_cal` (and `ca` until 2021 Q2) are
 part of the keys.
 
+### Transitions between labour states (formal, informal, desempleo, PNEA)
+
+```r
+panel <- enoe_panel(enoe_list(2023, 2024, tables = "sdem"), "person", filter_valid = TRUE)
+tr    <- enoe_panel_transitions(panel)            # age 15-98, fac_tri; se = TRUE needs `survey`
+
+tr[from_state == "formal", .(from_period, to_state, share_of_origin)]       # where do they go?
+tr[to_state == "informal", .(to_period, from_state, share_of_destination)]  # where do they come from?
+attr(tr, "enoe_transitions")$retention                                      # share followed
+
+enoe_transitions_plot(tr, "formal", "destination")   # stacked bars, incl. "Salio del panel"
+enoe_transitions_plot(tr, "informal", "origin")      # stacked bars, incl. "Entra al panel"
+enoe_panel_sankey(tr)                                # multi-quarter Sankey (ggplot2 only)
+```
+
+States come from SDEM precoded fields only: formal `clase2 == 1 & emp_ppal == 2`,
+informal `clase2 == 1 & emp_ppal == 1` (INEGI's TIL1 numerator), desempleo
+`clase2 == 2`, PNEA `clase1 == 2`, in INEGI's universe (`r_def = 00`, `c_res` 1
+or 3, `eda` 15-98). Persons not found in the next quarter are `salio_panel`,
+persons new in a quarter are `entra_panel`; they are reported, not dropped,
+because follow-up is not random. Destination shares use the weight of the
+origin quarter, origin shares the weight of the destination quarter; with
+`entrants = "residual"` all followed flows keep the origin weight and
+*entra al panel* is the residual of the destination stock (Sankey nodes add
+up; this is what reproduces CONASAMI's origin chart). Only
+calendar-consecutive quarters are linked.
+`data-raw/replicate_conasami_transitions.R` validates these functions against
+CONASAMI's August 2026 report (2023 Q1 - 2026 Q2).
+
+<img src="man/figures/transitions-destino-formal.png" width="100%" alt="Stacked bars: destination of formal workers, 2023-2026" />
+
+<img src="man/figures/transitions-sankey.png" width="100%" alt="Sankey of labour-state transitions, 2023-2026" />
+
+*Destination of formal workers and Sankey of labour states, ENOE SDEM 2023 Q1 -
+2026 Q2 (population 15+, `fac_tri`; colours as in CONASAMI's report).*
+
+**Validation against CONASAMI (August 2026 report, pp. 23-26).** Over the 130
+bar cells of the destination-of-formal and origin-of-informal charts the mean
+absolute difference is 0.06 pp (maximum 0.37 pp); from 2024 Q2 on every bar
+differs by at most 0.05 pp. The paper's values were read off its charts
+(about ±0.1 pp). The 2023 transitions differ more because INEGI reused person
+keys in 2023 and CONASAMI appears to follow about 0.29 M more people than
+`enoe_panel()`, which treats those keys as new units (this is a likely
+explanation, not confirmed with the authors). `entrants = "residual"` is the
+choice that matters most for the origin chart. See `NEWS.md` and the header
+of the script for the full table.
+
 ### Check against INEGI published figures (In Progress)
 
 ```r
@@ -272,6 +321,18 @@ conventions to set, not INEGI figures. Standard errors are not computed yet.
 
 ---
 
+## Cheat sheet
+
+A two-page cheat sheet (Posit style) summarises the workflow, from download to
+transitions and validation:
+[`cheatsheet/enoeR-cheatsheet.pdf`](cheatsheet/enoeR-cheatsheet.pdf). Rebuild it
+with `Rscript cheatsheet/build.R` (needs Chrome or Edge; it also checks that
+every function on the sheet is exported).
+
+[![enoeR cheat sheet, page 1](cheatsheet/enoeR-cheatsheet-p1.png)](cheatsheet/enoeR-cheatsheet.pdf)
+
+---
+
 ## Function reference
 
 | Function | Description |
@@ -285,6 +346,9 @@ conventions to set, not INEGI figures. Standard errors are not computed yet.
 | `enoe_panel(enoe_list_output, level, sample, phone_month, min_waves, ...)` | Long rotating panel at `"person"` or `"household"` level, from `enoe_list()` output or from a named list of `enoe_join()` results |
 | `enoe_panel_flow(panel)` | Units followed, leaving by design and lost to attrition per quarter, plus cohort counts |
 | `enoe_panel_plot(panel, type)` | `ggplot2` plots: `"cohorts"`, `"match"`, `"outcome"`, `"flow"` |
+| `enoe_panel_transitions(panel, age, weight, entrants, se)` | Weighted transitions between consecutive quarters among formal, informal, desempleo, PNEA, plus entra / salio del panel |
+| `enoe_transitions_plot(tr, state, direction)` | Stacked bars: destination (or origin) of the people in one state |
+| `enoe_panel_sankey(x, min_flow, entry_exit)` | Multi-quarter Sankey of labour states drawn with `ggplot2` |
 | `enoe_panel_diagram(panel)` | Mermaid flowchart with the number of units followed between quarters, design exits and attrition |
 | `enoe_diagram_view(x)` / `plot(x)` | Render the output of `enoe_panel_diagram()` or `enoe_schema()` in the RStudio Viewer or browser (Mermaid via CDN) |
 | `enoe_schema(include_panel)` | Mermaid diagram of the tables, keys and panel unit |
@@ -339,6 +403,7 @@ hh3 <- enoe_panel(x, level = "household", min_waves = 3)
 - [x] `enoe_join()` — join the tables of a quarter (person / household)
 - [x] `enoe_panel()` — rotating panel (person / household), validated against Alvarado et al. (2023)
 - [x] `enoe_panel_flow()` / `enoe_panel_plot()` / `enoe_schema()` — matches, attrition and schema
+- [x] `enoe_panel_transitions()` / `enoe_transitions_plot()` / `enoe_panel_sankey()` — labour-state transitions, validated against CONASAMI (2026)
 - [ ] `enoe_indicators()` / `enoe_benchmark()` — comparison with INEGI figures (in progress: first real comparison pending token and series ids)
 - [ ] `enoe_codebook()` — variable labels from INEGI dictionaries
 

@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>enoeR cheat sheet</title>
+<!--
+  Source of the enoeR cheat sheet. Build the PDF and PNG previews with
+    Rscript cheatsheet/build.R   (from the package root)
+  Footer fields marked data-fill are filled by build.R from DESCRIPTION.
+  Layout: US Letter landscape, 2 pages, 3 columns, following the Posit
+  cheatsheet guidelines (github.com/rstudio/cheatsheets).
+-->
+<style>
+  :root {
+    --hl: #9F2241;          /* highlight colour: enoeR "formal" crimson */
+    --hl-soft: #F5E6EA;
+    --c2: #1E5B4F;          /* second colour, used sparingly */
+    --ink: #1F2523;
+    --muted: #5B6360;
+    --rule: #D9D4CC;
+    --code-bg: #F4F2EE;
+    --formal: #9F2241; --informal: #1E5B4F; --desempleo: #D4AF37; --pnea: #8B6B3D;
+    --entra: #C9C9C9; --salio: #9A9A9A;
+  }
+  @page { size: 11in 8.5in; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; color: var(--ink); }
+  body { font-family: "Segoe UI", "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
+         font-size: 9pt; line-height: 1.22; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  code, .code { font-family: Consolas, "DejaVu Sans Mono", Menlo, monospace; font-size: 8.4pt; }
+  .page { width: 11in; height: 8.5in; padding: 0.22in 0.3in 0.16in; display: flex; flex-direction: column;
+          page-break-after: always; break-after: page; position: relative; overflow: hidden; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+
+  /* ---- header ---- */
+  header { display: flex; align-items: flex-start; justify-content: space-between; height: 0.78in; flex: none; }
+  header h1 { margin: 0.02in 0 0; font-size: 22pt; font-weight: 300; letter-spacing: -0.2px; }
+  header h1 b { font-weight: 700; }
+  header h1 .cs { font-weight: 700; color: var(--hl); font-size: 15pt; letter-spacing: 1.5px; }
+  header .sub { margin-top: 2px; color: var(--muted); font-size: 9.2pt; }
+  .corner { position: absolute; top: 0; right: 0; width: 1.25in; height: 1.0in; background: var(--hl);
+            border-bottom-left-radius: 0.35in; }
+  .corner img { position: absolute; right: 0.2in; top: 0.1in; height: 0.84in; }
+  header .hdr-txt { max-width: 8.9in; }
+
+  /* ---- columns ---- */
+  .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 0.2in; }
+  .col { min-height: 0; display: flex; flex-direction: column; gap: 0.07in; }
+  section { break-inside: avoid; }
+  h2 { margin: 0 0 4px; padding: 2px 7px; background: var(--hl); color: #fff; font-size: 10.5pt; font-weight: 700;
+       border-radius: 3px; letter-spacing: 0.2px; }
+  h2 .tag { float: right; font-weight: 600; font-size: 7.5pt; margin-top: 2px; opacity: 0.9; }
+  h3 { margin: 5px 0 2px; font-size: 9pt; color: var(--c2); font-weight: 700; }
+  p { margin: 2px 0 3px; }
+  .note { color: var(--muted); font-size: 8pt; }
+  ul { margin: 2px 0 3px; padding-left: 13px; }
+  li { margin: 0 0 1px; }
+
+  /* function rows: code on the left, what it does on the right */
+  .fn { display: grid; grid-template-columns: minmax(0, 58fr) minmax(0, 42fr); column-gap: 6px; padding: 2.5px 0;
+        border-bottom: 1px dotted var(--rule); align-items: start; }
+  .fn.wide { grid-template-columns: minmax(0, 62fr) minmax(0, 38fr); }
+  .fn:last-child { border-bottom: none; }
+  .fn > code { display: block; background: var(--code-bg); padding: 1.5px 4px; border-radius: 3px;
+               white-space: pre-wrap; word-break: break-word; }
+  .fn > div { font-size: 8.7pt; }
+  code b, .f { color: var(--hl); font-weight: 700; }
+  code .s { color: #1E5B4F; }
+  code .c { color: #7A7F7C; font-style: italic; }
+  .pill { display: inline-block; padding: 0 4px; border-radius: 3px; font-family: Consolas, monospace; font-size: 7.8pt;
+          background: var(--code-bg); }
+
+  table { border-collapse: collapse; width: 100%; font-size: 8.1pt; }
+  th, td { text-align: left; padding: 1.5px 4px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 7.6pt; text-transform: uppercase; letter-spacing: 0.3px; }
+  td code { font-size: 7.8pt; }
+  .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; vertical-align: -1px; margin-right: 3px; }
+
+  .box { border: 1px solid var(--rule); border-radius: 5px; padding: 4px 6px; background: #FCFBF8; }
+  .box.hl { border-color: var(--hl); background: var(--hl-soft); }
+  figure { margin: 2px 0 0; }
+  figure img { width: 100%; display: block; border: 1px solid var(--rule); border-radius: 3px; }
+  figcaption { font-size: 7.4pt; color: var(--muted); margin-top: 2px; line-height: 1.2; }
+
+  /* rotating panel figure */
+  svg.rot { width: 92%; height: auto; display: block; margin: 0 auto; }
+  td.nw, th.nw { white-space: nowrap; }
+  .types { display: grid; grid-template-columns: auto 1fr; gap: 0 5px; font-size: 8.1pt; margin-top: 1px; }
+  .types code { font-size: 7.8pt; color: #1E5B4F; }
+  svg.rot .h { font: 700 8px Consolas, monospace; text-anchor: middle; fill: #1F2523; }
+  svg.rot .g { font: 7px Consolas, monospace; text-anchor: end; fill: #5B6360; }
+  svg.rot .n { font: 700 8px Consolas, monospace; text-anchor: middle; fill: #1F2523; }
+  svg.rot .cm { fill: #D7E6E1; }
+  svg.rot .c1 { fill: #EED98F; }
+  svg.rot .c5 { fill: #E6BFC9; }
+  svg.rot .t { font: 7.5px "Segoe UI", Arial, sans-serif; fill: #1F2523; }
+
+  /* nested keys staircase */
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 2px 6px; align-items: center; font-size: 8.1pt; }
+  .keys .lvl { font-weight: 700; color: var(--c2); }
+  .keys .k { background: var(--code-bg); border-left: 3px solid var(--hl); padding: 1px 5px; font-family: Consolas, monospace; font-size: 7.9pt; }
+
+  /* ---- footer ---- */
+  footer { flex: none; margin-top: 0.06in; padding-top: 3px; border-top: 1px solid var(--rule);
+           font-size: 7.6pt; color: var(--muted); display: flex; justify-content: space-between; }
+  footer a { color: var(--muted); text-decoration: none; }
+
+  /* page 2 grid: three columns on top; the Sankey spans columns 1-2 at the bottom */
+  .cols.p2 { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr auto;
+             grid-template-areas: "a b c" "s s v"; row-gap: 0.08in; }
+  .cols.p2 .a { grid-area: a; } .cols.p2 .b { grid-area: b; } .cols.p2 .c { grid-area: c; }
+  .cols.p2 .s { grid-area: s; } .cols.p2 .v { grid-area: v; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.2in; }
+  .fn.long { grid-template-columns: minmax(0, 64fr) minmax(0, 36fr); }
+</style>
+</head>
+<body>
+
+<!-- ======================= PAGE 1 ======================= -->
+<div class="page" id="page1">
+  <div class="corner"><img src="img/logo.png" alt="enoeR hex logo"></div>
+  <header>
+    <div class="hdr-txt">
+      <h1>Mexico's labour force survey with <b>enoeR</b> <span class="cs">:: CHEAT SHEET</span></h1>
+      <div class="sub"><b>enoeR</b> downloads INEGI's <b>ENOE</b> microdata (<i>Encuesta Nacional de Ocupación y Empleo</i>, 2005 onwards,
+        incl. ENOE-N), joins its five tables, builds the rotating panel and tabulates labour-state transitions. Results are <code>data.table</code>s.</div>
+    </div>
+  </header>
+
+  <div class="cols">
+    <!-- ---------- column 1 ---------- -->
+    <div class="col" id="p1c1">
+      <section>
+        <h2>ENOE in one picture</h2>
+        <p>Every dwelling is interviewed in <b>5 consecutive quarters</b> <span style="white-space:nowrap">(<span class="pill">n_ent</span> 1&ndash;5);</span> each quarter
+          one fifth of the sample leaves and a new rotation group enters.</p>
+        <svg class="rot" viewBox="0 0 312 186" role="img" aria-label="Rotating panel: each rotation group is interviewed five quarters; between two quarters four of five groups can be followed">
+          <text x="42" y="12" class="g">entry</text>
+          <text x="66" y="12" class="h">Q1</text>
+          <text x="110" y="12" class="h">Q2</text>
+          <text x="154" y="12" class="h">Q3</text>
+          <text x="198" y="12" class="h">Q4</text>
+          <text x="242" y="12" class="h">Q5</text>
+          <text x="286" y="12" class="h">Q6</text>
+          <rect x="46" y="18" width="40" height="12" rx="2" class="c5"/><text x="66" y="27" class="n">5</text>
+          <text x="42" y="27" class="g">Q-3</text>
+          <rect x="46" y="32" width="40" height="12" rx="2" class="cm"/><text x="66" y="41" class="n">4</text>
+          <rect x="90" y="32" width="40" height="12" rx="2" class="c5"/><text x="110" y="41" class="n">5</text>
+          <text x="42" y="41" class="g">Q-2</text>
+          <rect x="46" y="46" width="40" height="12" rx="2" class="cm"/><text x="66" y="55" class="n">3</text>
+          <rect x="90" y="46" width="40" height="12" rx="2" class="cm"/><text x="110" y="55" class="n">4</text>
+          <rect x="134" y="46" width="40" height="12" rx="2" class="c5"/><text x="154" y="55" class="n">5</text>
+          <text x="42" y="55" class="g">Q-1</text>
+          <rect x="46" y="60" width="40" height="12" rx="2" class="cm"/><text x="66" y="69" class="n">2</text>
+          <rect x="90" y="60" width="40" height="12" rx="2" class="cm"/><text x="110" y="69" class="n">3</text>
+          <rect x="134" y="60" width="40" height="12" rx="2" class="cm"/><text x="154" y="69" class="n">4</text>
+          <rect x="178" y="60" width="40" height="12" rx="2" class="c5"/><text x="198" y="69" class="n">5</text>
+          <text x="42" y="69" class="g">Q0</text>
+          <rect x="46" y="74" width="40" height="12" rx="2" class="c1"/><text x="66" y="83" class="n">1</text>
+          <rect x="90" y="74" width="40" height="12" rx="2" class="cm"/><text x="110" y="83" class="n">2</text>
+          <rect x="134" y="74" width="40" height="12" rx="2" class="cm"/><text x="154" y="83" class="n">3</text>
+          <rect x="178" y="74" width="40" height="12" rx="2" class="cm"/><text x="198" y="83" class="n">4</text>
+          <rect x="222" y="74" width="40" height="12" rx="2" class="c5"/><text x="242" y="83" class="n">5</text>
+          <text x="42" y="83" class="g">Q1</text>
+          <rect x="90" y="88" width="40" height="12" rx="2" class="c1"/><text x="110" y="97" class="n">1</text>
+          <rect x="134" y="88" width="40" height="12" rx="2" class="cm"/><text x="154" y="97" class="n">2</text>
+          <rect x="178" y="88" width="40" height="12" rx="2" class="cm"/><text x="198" y="97" class="n">3</text>
+          <rect x="222" y="88" width="40" height="12" rx="2" class="cm"/><text x="242" y="97" class="n">4</text>
+          <rect x="266" y="88" width="40" height="12" rx="2" class="c5"/><text x="286" y="97" class="n">5</text>
+          <text x="42" y="97" class="g">Q2</text>
+          <rect x="134" y="102" width="40" height="12" rx="2" class="c1"/><text x="154" y="111" class="n">1</text>
+          <rect x="178" y="102" width="40" height="12" rx="2" class="cm"/><text x="198" y="111" class="n">2</text>
+          <rect x="222" y="102" width="40" height="12" rx="2" class="cm"/><text x="242" y="111" class="n">3</text>
+          <rect x="266" y="102" width="40" height="12" rx="2" class="cm"/><text x="286" y="111" class="n">4</text>
+          <text x="42" y="111" class="g">Q3</text>
+          <rect x="178" y="116" width="40" height="12" rx="2" class="c1"/><text x="198" y="125" class="n">1</text>
+          <rect x="222" y="116" width="40" height="12" rx="2" class="cm"/><text x="242" y="125" class="n">2</text>
+          <rect x="266" y="116" width="40" height="12" rx="2" class="cm"/><text x="286" y="125" class="n">3</text>
+          <text x="42" y="125" class="g">Q4</text>
+          <rect x="222" y="130" width="40" height="12" rx="2" class="c1"/><text x="242" y="139" class="n">1</text>
+          <rect x="266" y="130" width="40" height="12" rx="2" class="cm"/><text x="286" y="139" class="n">2</text>
+          <text x="42" y="139" class="g">Q5</text>
+          <rect x="266" y="144" width="40" height="12" rx="2" class="c1"/><text x="286" y="153" class="n">1</text>
+          <text x="42" y="153" class="g">Q6</text>
+          <!-- Q3 -> Q4: the four groups with n_ent 1-4 in Q3 can be followed -->
+          <rect x="131" y="57.5" width="90" height="59" rx="4" fill="none" stroke="#9F2241" stroke-width="1.6" stroke-dasharray="3 2"/>
+          <path d="M176,120 L176,163" stroke="#9F2241" stroke-width="1"/>
+          <text x="2" y="172" class="t"><tspan font-weight="700" fill="#9F2241">Q3 &#8594; Q4:</tspan> 4 of 5 groups can be followed (&#8804; 80%), 3 of 5 across two quarters.</text>
+          <rect x="2" y="177" width="10" height="8" rx="1.5" class="c1"/><text x="15" y="184" class="t">enters (n_ent 1)</text>
+          <rect x="88" y="177" width="10" height="8" rx="1.5" class="cm"/><text x="101" y="184" class="t">interviews 2&#8211;4</text>
+          <rect x="170" y="177" width="10" height="8" rx="1.5" class="c5"/><text x="183" y="184" class="t">5th, leaves by design</text>
+        </svg>
+        <ul class="note">
+          <li>Real follow-up is lower than the design: about 70% of persons in 2023&ndash;2026 (see p. 2).</li>
+          <li>2020 Q2 has no ENOE (ETOE, telephone): Q1 &#8594; Q3 is a 2-quarter gap.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Survey editions</h2>
+        <table>
+          <tr><th>Period</th><th>Edition</th><th>Note</th></tr>
+          <tr><td>2005 Q1 &ndash; 2020 Q1</td><td>ENOE</td><td>weight <code>fac</code>, strata <code>est_d</code></td></tr>
+          <tr><td>2020 Q2</td><td>ETOE</td><td>not available</td></tr>
+          <tr><td>2020 Q3 &ndash; 2022 Q4</td><td>ENOE-N</td><td>phone sample monthly</td></tr>
+          <tr><td>2023 Q1 &ndash;</td><td>ENOE</td><td>phone sample own rotation</td></tr>
+        </table>
+        <p class="note">From 2020 Q3: weights <code>fac_tri</code> (quarterly) or <code>fac_men</code> (monthly, with <code>mes_cal</code>);
+          design <code>upm</code> (PSU) and <code>est_d_tri</code> (strata). Always use them.</p>
+      </section>
+
+      <section>
+        <h2>The five tables</h2>
+        <table>
+          <tr><th>Code</th><th>Module</th><th class="nw">One row per</th></tr>
+          <tr><td><code>viv</code></td><td>Vivienda (dwelling)</td><td class="nw">dwelling</td></tr>
+          <tr><td><code>hog</code></td><td>Hogar (household)</td><td class="nw">household</td></tr>
+          <tr><td><code>sdem</code></td><td>Sociodemographics; precoded <code>clase1, clase2, emp_ppal</code>; weights</td><td class="nw">resident</td></tr>
+          <tr><td><code>coe1t</code></td><td>Occupation &amp; employment 1</td><td class="nw">person 12+</td></tr>
+          <tr><td><code>coe2t</code></td><td>Occupation &amp; employment 2</td><td class="nw">person 12+</td></tr>
+        </table>
+      </section>
+    </div>
+
+    <!-- ---------- column 2 ---------- -->
+    <div class="col" id="p1c2">
+      <section>
+        <h2>Get data</h2>
+        <div class="fn"><code><b>enoe_load</b>(2024, 1)</code>
+          <div>One quarter: a list of 5 tables, <code>sdem</code> &hellip; <code>viv</code>.</div></div>
+        <div class="fn"><code><b>enoe_load</b>(2024, 1,
+  c(<span class="s">"sdem"</span>, <span class="s">"coe1t"</span>),
+  quiet = TRUE)</code>
+          <div>Only some <code>tables</code> (3rd argument), no messages.</div></div>
+        <div class="fn"><code>x &lt;- <b>enoe_list</b>(2022, 2024)</code>
+          <div>Every quarter, named <code>enoe_2022_t1</code>, &hellip; (2020 Q2 skipped).</div></div>
+        <div class="fn"><code><b>enoe_list</b>(2023, 2026,
+  start_q = 1, end_q = 2,
+  tables = <span class="s">"sdem"</span>)</code>
+          <div>2023 Q1 to 2026 Q2, SDEM only. Network retries: <code>retry_times</code>, <code>retry_wait</code>.</div></div>
+        <div class="fn"><code><b>enoe_meta</b>(x)</code>
+          <div>Period, tables, failed quarters, time.</div></div>
+        <div class="fn"><code><b>enoe_extract</b>(x, <span class="s">"sdem"</span>)</code>
+          <div>One table from every quarter, as a named list.</div></div>
+        <div class="fn"><code><b>enoe_stack</b>(x, <span class="s">"sdem"</span>)</code>
+          <div>One long table with a <code>period</code> column.</div></div>
+      </section>
+
+      <section>
+        <h2>Join the tables of a quarter</h2>
+        <p>Keys are nested (INEGI); names are lower-cased.</p>
+        <div class="keys">
+          <span class="lvl">dwelling</span><span class="k">ent, con, v_sel</span>
+          <span class="lvl">household</span><span class="k" style="margin-left:14px">+ n_hog, h_mud</span>
+          <span class="lvl">person</span><span class="k" style="margin-left:28px">+ n_ren</span>
+        </div>
+        <p class="note">From 2020 Q3 <code>cd_a, tipo, mes_cal</code> (and <code>ca</code>) join too.</p>
+        <div class="fn"><code>q &lt;- <b>enoe_load</b>(2019, 1)
+p &lt;- <b>enoe_join</b>(q, <span class="s">"person"</span>)</code>
+          <div>SDEM + COE1T + COE2T + HOG + VIV: one row per resident.</div></div>
+        <div class="fn"><code><b>enoe_join</b>(q, <span class="s">"household"</span>)</code>
+          <div>HOG + VIV: one row per household.</div></div>
+        <div class="fn"><code><b>enoe_join</b>(q, <span class="s">"person"</span>,
+  filter_valid = TRUE)</code>
+          <div>Complete interviews (<code>r_def = 00</code>), <code>c_res</code> 1 or 3, <code>eda</code> 12&ndash;98.</div></div>
+        <div class="fn"><code>attr(p, <span class="s">"enoe_checks"</span>)</code>
+          <div>Duplicated keys, unmatched rows.</div></div>
+        <p class="note">On <code>enoe_list()</code> output it returns one table per quarter. Duplicated keys warn; a change in row count is an error.</p>
+      </section>
+    </div>
+
+    <!-- ---------- column 3 ---------- -->
+    <div class="col" id="p1c3">
+      <section>
+        <h2>Build the rotating panel</h2>
+        <div class="fn"><code>panel &lt;- <b>enoe_panel</b>(x,
+  level = <span class="s">"person"</span>,
+  filter_valid = TRUE)</code>
+          <div>One row per unit and quarter; <code>&hellip;</code> goes to <code>enoe_join()</code>.</div></div>
+        <div class="fn"><code><b>enoe_panel</b>(x, <span class="s">"household"</span>,
+  min_waves = 2)</code>
+          <div>Households seen at least twice.</div></div>
+        <div class="fn"><code><b>enoe_panel</b>(x,
+  sample = <span class="s">"phone"</span>)</code>
+          <div><code>tipo</code> 2; <code>"face_to_face"</code>: <code>tipo</code> 1; default <code>"all"</code>.</div></div>
+        <div class="fn"><code><b>enoe_panel</b>(x,
+  phone_month = <span class="s">"last"</span>)</code>
+          <div>ENOE-N monthly phone records: one per quarter.</div></div>
+        <div class="fn"><code><b>enoe_panel</b>(list(
+  enoe_2024_t4 = j1,
+  enoe_2025_t1 = j2))</code>
+          <div>From your own <code>enoe_join()</code> tables, named <code>&hellip;{year}_t{q}</code>.</div></div>
+        <div class="fn"><code>attr(panel,
+  <span class="s">"enoe_checks"</span>)$retention</code>
+          <div>Also <code>duplicates</code>, <code>rows_by_period</code>, <code>flags</code>.</div></div>
+        <div class="box hl" style="margin-top:4px">
+          <b>Who is who.</b> <code>panel_id</code> = <code>slot_id#spell</code>; <code>slot_id</code> =
+          <code>ent-con-v_sel-n_hog-h_mud-n_ren</code> (<code>-t2</code>: 2023+ phone sample).
+          INEGI <b>reuses keys</b>: a new <code>spell</code> starts when <code>n_ent</code> does not advance with the calendar gap.
+          Flags <code>n_ent_ok, age_ok, sex_ok</code> never drop rows.
+        </div>
+      </section>
+
+      <section>
+        <h2>See the panel <span class="tag">plots need ggplot2</span></h2>
+        <div class="fn"><code><b>enoe_panel_flow</b>(panel)$flow</code>
+          <div>Per quarter: followed, design exits (<code>n_ent</code> = 5), attrition.</div></div>
+        <div class="fn"><code><b>enoe_panel_plot</b>(panel,
+  type = <span class="s">"outcome"</span>)</code>
+          <div>Plot of the panel; <code>type</code> is one of:</div></div>
+        <div class="types" style="grid-template-columns:auto 1fr auto 1fr; padding:1px 0 3px; border-bottom:1px dotted var(--rule)">
+          <code>"cohorts"</code><span>units by entry quarter</span>
+          <code>"match"</code><span>share matched</span>
+          <code>"outcome"</code><span>followed / exit / lost</span>
+          <code>"flow"</code><span>flowchart drawn in R</span>
+        </div>
+        <div class="fn"><code><b>enoe_panel_diagram</b>(panel)</code>
+          <div>Same flow as Mermaid text.</div></div>
+        <div class="fn"><code>s &lt;- <b>enoe_schema</b>()</code>
+          <div>Mermaid diagram: tables, keys, panel unit.</div></div>
+        <div class="fn"><code><b>enoe_diagram_view</b>(s)
+plot(s)</code>
+          <div>Render the Mermaid in the Viewer / browser (CDN).</div></div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span>CC BY-SA 4.0 Diego Sanchez Rojas &bull; Learn more at <a data-fill-href="url" href="https://github.com/DiegoSReco/enoeR"><span data-fill="url">github.com/DiegoSReco/enoeR</span></a>
+      &bull; enoeR <span data-fill="version">0.1.0</span> (package licence: <span data-fill="license">MIT + file LICENSE</span>) &bull; Updated: <span data-fill="updated">2026-11-12</span></span>
+    <span>Data: INEGI, ENOE microdata &bull; p. 1/2</span>
+  </footer>
+</div>
+
+<!-- ======================= PAGE 2 ======================= -->
+<div class="page" id="page2">
+  <div class="corner"><img src="img/logo.png" alt="enoeR hex logo"></div>
+  <header>
+    <div class="hdr-txt">
+      <h1>Labour-state transitions &amp; validation with <b>enoeR</b> <span class="cs">:: CHEAT SHEET</span></h1>
+      <div class="sub">Follow people of an <code>enoe_panel()</code> between <b>calendar-consecutive</b> quarters and compare estimates with INEGI's published figures.</div>
+    </div>
+  </header>
+
+
+  <div class="cols p2">
+    <!-- ---------- column 1 (top): states ---------- -->
+    <div class="col a" id="p2c1">
+      <section>
+        <h2>Labour states (SDEM precoded fields)</h2>
+        <table>
+          <tr><th>State</th><th>Rule</th></tr>
+          <tr><td class="nw"><span class="sw" style="background:var(--formal)"></span><code>formal</code></td><td><code>clase2 == 1 &amp; emp_ppal == 2</code></td></tr>
+          <tr><td class="nw"><span class="sw" style="background:var(--informal)"></span><code>informal</code></td><td><code>clase2 == 1 &amp; emp_ppal == 1</code> (TIL1)</td></tr>
+          <tr><td class="nw"><span class="sw" style="background:var(--desempleo)"></span><code>desempleo</code></td><td><code>clase2 == 2</code> (unemployed)</td></tr>
+          <tr><td class="nw"><span class="sw" style="background:var(--pnea)"></span><code>pnea</code></td><td><code>clase1 == 2</code> (not in labour force)</td></tr>
+          <tr><td class="nw"><span class="sw" style="background:var(--salio)"></span><code>salio_panel</code></td><td>in <i>t</i>, not found in <i>t</i>+1</td></tr>
+          <tr><td class="nw"><span class="sw" style="background:var(--entra)"></span><code>entra_panel</code></td><td>in <i>t</i>+1, not in <i>t</i></td></tr>
+        </table>
+        <p class="note">Universe each quarter: <code>r_def = 00</code>, <code>c_res</code> 1 or 3, <code>eda</code> in <code>age</code>.
+          Exits and entries are reported, not dropped, because follow-up is not random.</p>
+      </section>
+      <section class="box">
+        <b>Weights.</b> <code>share_of_origin</code> uses <code>n</code>, the weight of the origin quarter;
+        <code>share_of_destination</code> uses <code>n_dest</code>, the weight of the destination quarter.
+        Only quarters with <code>period_idx</code> 1 apart are linked, on <code>panel_id</code>.
+        SEs of different quarters share respondents: do not treat them as independent.
+      </section>
+    </div>
+
+    <!-- ---------- column 2 (top): transitions ---------- -->
+    <div class="col b" id="p2c2">
+      <section>
+        <h2>Transitions</h2>
+        <div class="fn long"><code>tr &lt;- <b>enoe_panel_transitions</b>(
+  panel, age = c(15, 98))</code>
+          <div>Weighted flows; weight <code>fac_tri</code> (else <code>fac</code>).</div></div>
+        <div class="fn long"><code><b>enoe_panel_transitions</b>(panel,
+  entrants = <span class="s">"residual"</span>)</code>
+          <div>Flows with origin weight; entrants = stock(<i>t</i>+1) &minus; flows.</div></div>
+        <div class="fn long"><code><b>enoe_panel_transitions</b>(panel,
+  se = TRUE, psu = <span class="s">"upm"</span>,
+  strata = <span class="s">"est_d_tri"</span>)</code>
+          <div>Design SEs (needs <code>survey</code>); <code>"est_d"</code> before 2020 Q3.</div></div>
+        <div class="fn long"><code>tr[from_state == <span class="s">"formal"</span>,
+  .(from_period, to_state,
+    share_of_origin)]</code>
+          <div>Where do formal workers <b>go</b>?</div></div>
+        <div class="fn long"><code>tr[to_state == <span class="s">"informal"</span>,
+  .(to_period, from_state,
+    share_of_destination)]</code>
+          <div>Where do informal workers <b>come from</b>?</div></div>
+        <div class="fn long"><code>attr(tr,
+  <span class="s">"enoe_transitions"</span>)$retention</code>
+          <div>Share of each origin quarter followed.</div></div>
+      </section>
+    </div>
+
+    <!-- ---------- column 3 (top): stacked bars ---------- -->
+    <div class="col c" id="p2c3">
+      <section>
+        <h2>Plot transitions <span class="tag">ggplot2</span></h2>
+        <div class="fn long"><code><b>enoe_transitions_plot</b>(tr,
+  <span class="s">"formal"</span>, <span class="s">"destination"</span>)</code>
+          <div>Where they go, incl. <i>Salió del panel</i>.</div></div>
+        <div class="fn long"><code><b>enoe_transitions_plot</b>(tr,
+  <span class="s">"informal"</span>, <span class="s">"origin"</span>,
+  quarter_sep = <span class="s">"T"</span>)</code>
+          <div>Where they come from, incl. <i>Entra al panel</i>; axis <code>2023T1</code>.</div></div>
+        <figure>
+          <img src="img/conasami_destino_formal.png" alt="Stacked bars: destination next quarter of people in formal employment, 2023T1-2026T1">
+          <figcaption>% of origin, ages 15+, <code>fac_tri</code>. INEGI, ENOE SDEM 2023 Q1&ndash;2026 Q2, downloaded 2026-11-11.</figcaption>
+        </figure>
+      </section>
+    </div>
+
+    <!-- ---------- Sankey across columns 1-2 (bottom) ---------- -->
+    <section class="s" id="p2s">
+      <h2>Sankey across quarters <span class="tag">ggplot2 only</span></h2>
+      <div class="two">
+        <div class="fn wide"><code><b>enoe_panel_sankey</b>(tr)
+<b>enoe_panel_sankey</b>(panel)</code>
+          <div>A panel is passed through <code>entrants = "residual"</code>.</div></div>
+        <div class="fn wide"><code><b>enoe_panel_sankey</b>(tr,
+  min_flow = 2e5,
+  entry_exit = FALSE)</code>
+          <div>Hide small ribbons and entry / exit nodes.</div></div>
+      </div>
+      <figure>
+        <img style="width:90%;margin:0 auto" src="img/conasami_sankey.png" alt="Sankey diagram of formal, informal, desempleo and PNEA across quarters 2023T1-2026T2">
+        <figcaption>Millions of persons aged 15+, <code>entrants = "residual"</code>. Source as above; 230,308&ndash;243,134 persons followed per quarter.
+          Both figures: <code>data-raw/replicate_conasami_transitions.R</code>, <code>colors</code> as in CONASAMI's report.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ---------- column 3 (bottom): validation ---------- -->
+    <div class="col v" id="p2v">
+      <section>
+        <h2>Validate with INEGI <span class="tag">in progress</span></h2>
+        <div class="fn"><code>est &lt;- <b>enoe_indicators</b>(x)</code>
+          <div>PEA, ocupados, rates&hellip; per quarter, with <code>n</code>.</div></div>
+        <div class="fn"><code><b>inegi_series</b>(ids,
+  source = <span class="s">"BIE"</span>)</code>
+          <div>Raw series from INEGI's indicators API.</div></div>
+        <div class="fn"><code>ref &lt;- <b>enoe_reference</b>(
+  c(pea = <span class="s">"&lt;id&gt;"</span>))</code>
+          <div>Reference table (<code>scale = 1000</code> for thousands).</div></div>
+        <div class="fn"><code><b>enoe_benchmark</b>(est, ref,
+  tol_rel = 0.005,
+  tol_pp = 0.1)</code>
+          <div><code>within_tolerance</code>: counts relative, rates in pp.</div></div>
+        <div class="box hl" style="margin-top:3px">
+          <b>Token:</b> put <code>INEGI_TOKEN</code> in <code>.Renviron</code>, never in a script; functions read
+          <code>Sys.getenv("INEGI_TOKEN")</code>. Confirm series ids in the BIE.
+        </div>
+      </section>
+      <section>
+        <h2>Checked against</h2>
+        <p><b>Panel:</b> Alvarado et al. (2023), 274,693 vs 274,613 individuals (0.03%).
+          <b>Transitions:</b> CONASAMI, Aug. 2026 report, 2023 Q1&ndash;2026 Q2. Scripts: <code>data-raw/replicate_*.R</code>.</p>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span>CC BY-SA 4.0 Diego Sanchez Rojas &bull; Learn more at <a data-fill-href="url" href="https://github.com/DiegoSReco/enoeR"><span data-fill="url">github.com/DiegoSReco/enoeR</span></a>
+      &bull; enoeR <span data-fill="version">0.1.0</span> (package licence: <span data-fill="license">MIT + file LICENSE</span>) &bull; Updated: <span data-fill="updated">2026-11-12</span></span>
+    <span>Data: INEGI, ENOE microdata &bull; p. 2/2</span>
+  </footer>
+</div>
+
+<script>
+  // Marks boxes whose content does not fit, for build.R (--dump-dom) to report.
+  window.addEventListener("load", function () {
+    document.querySelectorAll(".col, .cols, .page, section.s").forEach(function (el) {
+      var dh = el.scrollHeight - el.clientHeight, dw = el.scrollWidth - el.clientWidth;
+      if (dh > 1 || dw > 1)
+        el.setAttribute("data-overflow", (el.id || el.className) + ": " + dh + "px tall, " + dw + "px wide");
+    });
+  });
+</script>
+</body>
+</html>
