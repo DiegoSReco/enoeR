@@ -98,3 +98,20 @@ test_that("enoe_stack fills missing columns with NA", {
   expect_true("new_var" %in% names(result))
   expect_true(is.na(result[period == "enoe_2023_t1", new_var]))
 })
+
+test_that("enoe_load uses an ASCII 'year' argument", {
+  expect_identical(names(formals(enoe_load))[1:2], c("year", "n_trim"))
+  expect_error(enoe_load(year = 2004, n_trim = 1), "'year'")
+})
+
+test_that("a failed download gives an informative enoe_download_error", {
+  missing <- file.path(tempdir(), "no_such_enoe_file.zip")
+  url <- paste0("file:///", normalizePath(missing, winslash = "/",
+                                          mustWork = FALSE))
+  dest <- tempfile(fileext = ".zip")
+  err <- tryCatch(enoeR:::.enoe_download(url, dest, 2023L, 1L),
+                  error = function(e) e)
+  expect_s3_class(err, "enoe_download_error")
+  expect_match(conditionMessage(err), "Could not download ENOE 2023 Q1")
+  expect_match(conditionMessage(err), "INEGI")
+})

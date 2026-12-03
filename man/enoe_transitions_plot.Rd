@@ -47,9 +47,11 @@ quarter, including \verb{Entra al panel} (\code{share_of_destination}).
 Requires the suggested package \code{ggplot2}.
 }
 \examples{
-\dontrun{
-enoe_transitions_plot(tr, "formal", "destination")
-enoe_transitions_plot(tr, "informal", "origin", quarter_sep = "T")
+p  <- enoe_panel(enoe_toy, level = "person", filter_valid = TRUE)
+tr <- enoe_panel_transitions(p, entrants = "residual")
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  enoe_transitions_plot(tr, "formal", "destination")
+  enoe_transitions_plot(tr, "informal", "origin", quarter_sep = "T")
 }
 
 }

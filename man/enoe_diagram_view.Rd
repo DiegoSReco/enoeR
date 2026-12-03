@@ -31,10 +31,13 @@ DiagrammeR is not used: its bundled Mermaid (DiagrammeR 1.0.12) is too old
 for \code{flowchart} and \code{erDiagram} and shows the raw text.
 }
 \examples{
-\dontrun{
-enoe_diagram_view(enoe_schema())
-enoe_diagram_view(enoe_panel_diagram(panel))
-plot(enoe_schema())
+# Writes an HTML file to tempdir(); a viewer or browser opens only in an
+# interactive session (the page loads Mermaid from a CDN).
+f <- enoe_diagram_view(enoe_schema(), open = FALSE)
+file.exists(f)
+if (interactive()) {
+  enoe_diagram_view(enoe_panel_diagram(enoe_panel(enoe_toy, "person")))
+  plot(enoe_schema())
 }
 
 }

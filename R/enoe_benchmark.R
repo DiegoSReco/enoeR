@@ -40,10 +40,9 @@
 #'   errors are not computed: they need the survey design (`upm`, `est_d`).
 #'
 #' @examples
-#' \dontrun{
-#' x <- enoe_list(2019, 2019, tables = "sdem")
-#' enoe_indicators(x)
-#' }
+#' # Synthetic data, so the values are not real labour-market figures;
+#' # with real data use e.g. x <- enoe_list(2019, 2019, tables = "sdem")
+#' enoe_indicators(enoe_toy)
 #'
 #' @seealso [enoe_benchmark()]
 #' @importFrom data.table data.table rbindlist
@@ -119,11 +118,15 @@ enoe_indicators <- function(enoe_list_output) {
 #'   warning.
 #'
 #' @examples
-#' \dontrun{
-#' est <- enoe_indicators(x)
-#' ref <- enoe_reference(c(pea = "<series id>", ocupados = "<series id>"))
-#' enoe_benchmark(est, ref)
-#' }
+#' est <- enoe_indicators(enoe_toy)
+#'
+#' # A reference table built by hand (normally from enoe_reference(), which
+#' # needs an INEGI API token)
+#' ref <- data.frame(year = 2023L, quarter = 1:2, indicator = "pea",
+#'                   value = c(21500, 21000))
+#' # Compare only what the reference covers
+#' enoe_benchmark(est[est$indicator == "pea" & est$quarter %in% 1:2, ], ref,
+#'                tol_rel = 0.005)
 #'
 #' @seealso [enoe_indicators()], [enoe_reference()]
 #' @importFrom data.table as.data.table fifelse

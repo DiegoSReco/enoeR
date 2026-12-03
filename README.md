@@ -1,15 +1,15 @@
 # enoeR <img src="man/figures/logo.png" align="right" height="139" alt="" />
 
 <!-- badges: start -->
-[![R-CMD-check](https://github.com/your-username/enoeR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/your-username/enoeR/actions/workflows/R-CMD-check.yaml)
-[![Codecov test coverage](https://codecov.io/gh/your-username/enoeR/branch/main/graph/badge.svg)](https://app.codecov.io/gh/your-username/enoeR?branch=main)
+[![R-CMD-check](https://github.com/DiegoSReco/enoeR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/DiegoSReco/enoeR/actions/workflows/R-CMD-check.yaml)
+[![Codecov test coverage](https://codecov.io/gh/DiegoSReco/enoeR/branch/master/graph/badge.svg)](https://app.codecov.io/gh/DiegoSReco/enoeR?branch=master)
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
 > **Download and process Mexico's National Survey of Occupation and Employment (ENOE) microdata directly from INEGI.**
 
----
+***
 
 ## Overview
 
@@ -32,7 +32,7 @@ The package:
 - Builds an individual or household **rotating panel** across quarters,
   following INEGI's tracking rules
 
----
+***
 
 ## Survey editions covered
 
@@ -43,7 +43,7 @@ The package:
 | 2020 Q3 – 2022 Q4        | ENOE-N   | `enoe_n_{year}_trim{q}_csv.zip`      |
 | 2023 Q1 onwards          | ENOE     | `enoe_{year}_trim{q}_csv.zip`        |
 
----
+***
 
 ## Tables available
 
@@ -55,7 +55,7 @@ The package:
 | `hog`  | Cuestionario de Hogar (HOG)                     | Household composition           |
 | `viv`  | Cuestionario de Vivienda (VIV)                  | Dwelling characteristics        |
 
----
+***
 
 ## Installation
 
@@ -66,7 +66,7 @@ remotes::install_github("DiegoSReco/enoeR")
 ```
 If error use `force = TRUE` to force installation.
 
----
+***
 ## Quick start
 
 ### Single quarter
@@ -319,7 +319,7 @@ enoe_benchmark(est, ref, tol_rel = 0.005, tol_pp = 0.1)
 compared in relative terms and rates in percentage points. The tolerances are
 conventions to set, not INEGI figures. Standard errors are not computed yet.
 
----
+***
 
 ## Cheat sheet
 
@@ -331,13 +331,13 @@ every function on the sheet is exported).
 
 [![enoeR cheat sheet, page 1](cheatsheet/enoeR-cheatsheet-p1.png)](cheatsheet/enoeR-cheatsheet.pdf)
 
----
+***
 
 ## Function reference
 
 | Function | Description |
 |---|---|
-| `enoe_load(año, n_trim, tables, quiet)` | Download a single quarter |
+| `enoe_load(year, n_trim, tables, quiet, timeout)` | Download a single quarter |
 | `enoe_list(start_year, end_year, ...)` | Batch download across multiple quarters |
 | `enoe_extract(enoe_list_output, table_name)` | Extract one table from all quarters |
 | `enoe_stack(enoe_list_output, table_name)` | Stack table into one long `data.table` |
@@ -392,7 +392,7 @@ attr(panel, "enoe_checks")$flags         # n_ent / age / sex consistency
 hh3 <- enoe_panel(x, level = "household", min_waves = 3)
 ```
 
----
+***
 
 ## Development roadmap
 
@@ -407,7 +407,7 @@ hh3 <- enoe_panel(x, level = "household", min_waves = 3)
 - [ ] `enoe_indicators()` / `enoe_benchmark()` — comparison with INEGI figures (in progress: first real comparison pending token and series ids)
 - [ ] `enoe_codebook()` — variable labels from INEGI dictionaries
 
----
+***
 
 ## Citation
 
@@ -416,11 +416,11 @@ hh3 <- enoe_panel(x, level = "household", min_waves = 3)
   author  = {DiegoSReco},
   title   = {{enoeR}: Download and Process Mexico's ENOE Labour Force Survey Microdata},
   year    = {2025},
-  url     = {https://github.com/your-username/enoeR}
+  url     = {https://github.com/DiegoSReco/enoeR}
 }
 ```
 
----
+***
 
 ## Data source
 

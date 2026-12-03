@@ -31,11 +31,15 @@ tabulados or a paper) and flags the differences. Counts are compared in
 relative terms; rates (\verb{tasa_*}) in percentage points.
 }
 \examples{
-\dontrun{
-est <- enoe_indicators(x)
-ref <- enoe_reference(c(pea = "<series id>", ocupados = "<series id>"))
-enoe_benchmark(est, ref)
-}
+est <- enoe_indicators(enoe_toy)
+
+# A reference table built by hand (normally from enoe_reference(), which
+# needs an INEGI API token)
+ref <- data.frame(year = 2023L, quarter = 1:2, indicator = "pea",
+                  value = c(21500, 21000))
+# Compare only what the reference covers
+enoe_benchmark(est[est$indicator == "pea" & est$quarter \%in\% 1:2, ], ref,
+               tol_rel = 0.005)
 
 }
 \seealso{

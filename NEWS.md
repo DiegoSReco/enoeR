@@ -1,5 +1,28 @@
 # enoeR (development version)
 
+## Breaking changes
+
+* `enoe_load()`: the first argument is now `year` (it was `año`). CRAN
+  requires ASCII R code, and a non-ASCII argument name cannot be escaped.
+  Positional calls such as `enoe_load(2024, 1)` are unchanged; calls with
+  `año = ...` must use `year = ...`.
+
+## CRAN preparation
+
+* New `enoe_toy`: a small synthetic object shaped like `enoe_list()` output
+  (not INEGI data), so examples run offline. Examples of all functions that
+  do not download data are now runnable.
+* `enoe_load()` stops with an informative error of class
+  `enoe_download_error` when INEGI cannot be reached or the file is missing
+  or not a ZIP, and has a `timeout` argument (default 1800 s; connection
+  timeout 60 s). `enoe_list()` still retries and skips failed quarters.
+* Progress messages are ASCII; `enoe_list()` prints its summary table with
+  `message()`, so `suppressMessages()` silences it.
+* Added `tests/testthat.R` so `R CMD check` runs the test suite.
+* Declared data.table / ggplot2 column names as global variables and
+  imported `:=`, `.N` and `utils::unzip()`.
+* Package URLs point to <https://github.com/DiegoSReco/enoeR>.
+
 ## New features
 
 * `enoe_panel_transitions()`: weighted transitions of persons between

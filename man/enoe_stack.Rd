@@ -25,11 +25,8 @@ across quarters (e.g. new variables introduced by INEGI) are filled
 with \code{NA} for quarters where they are absent (\code{fill = TRUE}).
 }
 \examples{
-\dontrun{
-enoe_list_output    <- enoe_list(2022, 2024)
-sdem_all <- enoe_stack(enoe_list_output, "sdem")
+sdem_all <- enoe_stack(enoe_toy, "sdem")
 sdem_all[, .N, by = period]   # rows per quarter
-}
 
 }
 \seealso{

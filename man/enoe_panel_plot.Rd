@@ -30,10 +30,10 @@ attrition. Same content as \code{\link[=enoe_panel_diagram]{enoe_panel_diagram()
 Requires the suggested package \code{ggplot2}.
 }
 \examples{
-\dontrun{
-p <- enoe_panel(enoe_list(2022, 2023, tables = "sdem"), "person")
-enoe_panel_plot(p, "cohorts")
-enoe_panel_plot(p, "outcome")
+p <- enoe_panel(enoe_toy, "person")
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  enoe_panel_plot(p, "cohorts")
+  enoe_panel_plot(p, "outcome")
 }
 
 }

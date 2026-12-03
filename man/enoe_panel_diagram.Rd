@@ -23,10 +23,8 @@ to attrition, as in \code{\link[=enoe_panel_flow]{enoe_panel_flow()}}. Quarters 
 outgoing arrows.
 }
 \examples{
-\dontrun{
-p <- enoe_panel(enoe_list(2023, 2024, tables = "sdem"), "person")
+p <- enoe_panel(enoe_toy, "person")
 enoe_panel_diagram(p)
-}
 
 }
 \seealso{

@@ -48,8 +48,10 @@ rest of the batch continues.  An availability summary is printed upon
 completion.
 }
 \examples{
+# Downloads tens of MB per quarter from INEGI; see `enoe_toy` for an
+# offline object with the same structure.
 \dontrun{
-# All quarters 2022–2024, all tables
+# All quarters 2022-2024, all tables
 enoe_list_output <- enoe_list(2022, 2024)
 
 # Only SDEM and COE1T

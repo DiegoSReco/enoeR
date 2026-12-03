@@ -18,10 +18,9 @@
 #'   successfully loaded `table_name`.
 #'
 #' @examples
-#' \dontrun{
-#' enoe_list_output     <- enoe_list(2022, 2023)
-#' sdem_list <- enoe_extract(enoe_list_output, "sdem")
-#' }
+#' # enoe_toy is a synthetic object shaped like enoe_list() output
+#' sdem_list <- enoe_extract(enoe_toy, "sdem")
+#' names(sdem_list)
 #'
 #' @seealso [enoe_stack()]
 #' @export
@@ -61,11 +60,8 @@ enoe_extract <- function(enoe_list_output, table_name) {
 #'   `period` identifier column.
 #'
 #' @examples
-#' \dontrun{
-#' enoe_list_output    <- enoe_list(2022, 2024)
-#' sdem_all <- enoe_stack(enoe_list_output, "sdem")
+#' sdem_all <- enoe_stack(enoe_toy, "sdem")
 #' sdem_all[, .N, by = period]   # rows per quarter
-#' }
 #'
 #' @seealso [enoe_extract()]
 #' @importFrom data.table rbindlist
@@ -97,10 +93,7 @@ enoe_stack <- function(enoe_list_output, table_name, add_period = TRUE) {
 #' @return Invisibly returns the metadata list.
 #'
 #' @examples
-#' \dontrun{
-#' enoe_list_output <- enoe_list(2023, 2024)
-#' enoe_meta(enoe_list_output)
-#' }
+#' enoe_meta(enoe_toy)
 #'
 #' @export
 enoe_meta <- function(enoe_list_output) {
@@ -111,8 +104,8 @@ enoe_meta <- function(enoe_list_output) {
   }
 
   cat(glue::glue("
-── enoe_meta ─────────────────────────────────────
-  Period    : {meta$start_year} Q{meta$start_q} → {meta$end_year} Q{meta$end_q}
+-- enoe_meta -------------------------------------
+  Period    : {meta$start_year} Q{meta$start_q} -> {meta$end_year} Q{meta$end_q}
   Tables    : {paste(meta$tables, collapse = ', ')}
   Quarters  : {meta$n_quarters} total  |  {meta$n_ok} OK  |  {meta$n_failed} failed
   Timestamp : {format(meta$timestamp, '%Y-%m-%d %H:%M:%S')}

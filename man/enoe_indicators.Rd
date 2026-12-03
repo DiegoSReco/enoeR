@@ -27,10 +27,9 @@ Indicators: \code{pob_total} (\code{r_def = 00} and \code{c_res} 1 or 3), \code{
 PEA) and \code{tasa_participacion} (percent of the population 15+).
 }
 \examples{
-\dontrun{
-x <- enoe_list(2019, 2019, tables = "sdem")
-enoe_indicators(x)
-}
+# Synthetic data, so the values are not real labour-market figures;
+# with real data use e.g. x <- enoe_list(2019, 2019, tables = "sdem")
+enoe_indicators(enoe_toy)
 
 }
 \seealso{

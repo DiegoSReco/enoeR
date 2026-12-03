@@ -17,7 +17,7 @@
   desempleo       = "Desempleo",
   pnea            = "PNEA",
   no_especificado = "No especificado",
-  salio_panel     = "Salió del panel"
+  salio_panel     = "Sali\u00f3 del panel"
 )
 
 #' @keywords internal
@@ -167,9 +167,9 @@
 #'   `unclassified`).
 #'
 #' @examples
-#' \dontrun{
-#' x  <- enoe_list(2023, 2024, tables = "sdem")
-#' p  <- enoe_panel(x, level = "person", filter_valid = TRUE)
+#' # Synthetic `enoe_toy`; with real data use e.g.
+#' # p <- enoe_panel(enoe_list(2023, 2024, tables = "sdem"), "person", filter_valid = TRUE)
+#' p  <- enoe_panel(enoe_toy, level = "person", filter_valid = TRUE)
 #' tr <- enoe_panel_transitions(p)
 #'
 #' # Where do formal workers go?
@@ -177,8 +177,12 @@
 #' # Where do informal workers come from?
 #' tr[to_state == "informal", .(to_period, from_state, share_of_destination)]
 #'
-#' enoe_transitions_plot(tr, "formal", "destination")
-#' enoe_panel_sankey(tr)
+#' # Entrants as the residual of the destination stock (Sankey nodes add up)
+#' tr_res <- enoe_panel_transitions(p, entrants = "residual")
+#'
+#' # Design-based standard errors (needs the 'survey' package)
+#' if (requireNamespace("survey", quietly = TRUE)) {
+#'   tr_se <- enoe_panel_transitions(p, se = TRUE)
 #' }
 #'
 #' @seealso [enoe_panel()], [enoe_panel_sankey()], [enoe_transitions_plot()]
@@ -432,9 +436,11 @@ enoe_panel_transitions <- function(panel, age = c(15L, 98L), weight = NULL,
 #' @return A `ggplot` object.
 #'
 #' @examples
-#' \dontrun{
-#' enoe_transitions_plot(tr, "formal", "destination")
-#' enoe_transitions_plot(tr, "informal", "origin", quarter_sep = "T")
+#' p  <- enoe_panel(enoe_toy, level = "person", filter_valid = TRUE)
+#' tr <- enoe_panel_transitions(p, entrants = "residual")
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   enoe_transitions_plot(tr, "formal", "destination")
+#'   enoe_transitions_plot(tr, "informal", "origin", quarter_sep = "T")
 #' }
 #'
 #' @seealso [enoe_panel_transitions()], [enoe_panel_sankey()]
@@ -533,10 +539,11 @@ enoe_transitions_plot <- function(tr, state = "formal",
 #' @return A `ggplot` object.
 #'
 #' @examples
-#' \dontrun{
-#' tr <- enoe_panel_transitions(p)
-#' enoe_panel_sankey(tr)
-#' enoe_panel_sankey(tr, min_flow = 2e5, entry_exit = FALSE)
+#' p <- enoe_panel(enoe_toy, level = "person", filter_valid = TRUE)
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   enoe_panel_sankey(p, unit = 1e3)       # a panel uses entrants = "residual"
+#'   tr <- enoe_panel_transitions(p, entrants = "residual")
+#'   enoe_panel_sankey(tr, unit = 1e3, min_flow = 500, entry_exit = FALSE)
 #' }
 #'
 #' @seealso [enoe_panel_transitions()], [enoe_transitions_plot()]

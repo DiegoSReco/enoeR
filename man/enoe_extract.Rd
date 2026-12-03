@@ -22,10 +22,9 @@ table from every quarter and returns it as a named list.
 Quarters where the table is \code{NULL} are silently dropped.
 }
 \examples{
-\dontrun{
-enoe_list_output     <- enoe_list(2022, 2023)
-sdem_list <- enoe_extract(enoe_list_output, "sdem")
-}
+# enoe_toy is a synthetic object shaped like enoe_list() output
+sdem_list <- enoe_extract(enoe_toy, "sdem")
+names(sdem_list)
 
 }
 \seealso{

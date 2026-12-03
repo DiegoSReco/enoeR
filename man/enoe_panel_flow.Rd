@@ -34,6 +34,13 @@ is not followed is counted as \code{attrition}.
 \code{n_new} in the first quarter of the panel is left-censored: those units may
 have been interviewed before the panel starts.
 }
+\examples{
+p  <- enoe_panel(enoe_toy, "person")
+fl <- enoe_panel_flow(p)
+fl$flow
+head(fl$cohorts)
+
+}
 \seealso{
 \code{\link[=enoe_panel]{enoe_panel()}}, \code{\link[=enoe_panel_plot]{enoe_panel_plot()}}
 }

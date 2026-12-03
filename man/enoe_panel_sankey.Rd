@@ -58,10 +58,11 @@ outgoing flows those of the node's own quarter, so the two can differ
 Quarters that are not consecutive are not linked.
 }
 \examples{
-\dontrun{
-tr <- enoe_panel_transitions(p)
-enoe_panel_sankey(tr)
-enoe_panel_sankey(tr, min_flow = 2e5, entry_exit = FALSE)
+p <- enoe_panel(enoe_toy, level = "person", filter_valid = TRUE)
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  enoe_panel_sankey(p, unit = 1e3)       # a panel uses entrants = "residual"
+  tr <- enoe_panel_transitions(p, entrants = "residual")
+  enoe_panel_sankey(tr, unit = 1e3, min_flow = 500, entry_exit = FALSE)
 }
 
 }

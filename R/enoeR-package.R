@@ -36,8 +36,14 @@
 #' <https://www.inegi.org.mx/programas/enoe/15ymas/>
 #'
 #' @keywords internal
+#' @importFrom data.table := .N
 "_PACKAGE"
 
-## Suppress R CMD CHECK notes for data.table's non-standard evaluation
-## and for the 'period' column added in enoe_stack()
-utils::globalVariables(c("period", "."))
+## Column names used inside data.table / ggplot2 non-standard evaluation.
+## Declared so R CMD check does not report them as undefined globals.
+utils::globalVariables(c(
+  "period", ".", ".enoen_phone", "age_ok", "at_risk", "attrition", "cohort",
+  "cohort_label", "design_exit", "eda", "followed", "gap", "match_rate",
+  "n_attrition", "n_design_exit", "n_ent", "n_ent_ok", "n_followed", "n_obs",
+  "outcome", "period_idx", "sex", "sex_ok", "slot_id", "spell", "wave", "xend"
+))
