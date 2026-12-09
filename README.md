@@ -296,7 +296,7 @@ CONASAMI's August 2026 report (2023 Q1 - 2026 Q2).
 <img src="man/figures/transitions-sankey.png" width="100%" alt="Sankey of labour-state transitions, 2023-2026" />
 
 *Destination of formal workers and Sankey of labour states, ENOE SDEM 2023 Q1 -
-2026 Q2 (population 15+, `fac_tri`; palettes `"okabe_ito"` and `"arctic"`).
+2026 Q2 (population 15+, `fac_tri`; palette `"okabe_ito"`).
 Built with `data-raw/readme_figures.R`.*
 
 **Validation against CONASAMI (August 2026 report, pp. 23-26).** Over the 130

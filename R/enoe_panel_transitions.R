@@ -701,7 +701,7 @@ enoe_panel_sankey <- function(x, min_flow = 0, entry_exit = TRUE, unit = 1e6,
                        fontface = "bold", size = label_size + 0.4) +
     ggplot2::scale_fill_manual(values = colors, guide = "none") +
     ggplot2::scale_x_continuous(expand = ggplot2::expansion(add = c(0.15, 0.9))) +
-    ggplot2::labs(title = "Transitions between labour states",
+    ggplot2::labs(title = "How people move between labour states, quarter to quarter",
                   subtitle = "Weighted persons; ribbons link consecutive quarters",
                   caption = "Source: INEGI, ENOE microdata (enoeR).") +
     ggplot2::theme_void() +
