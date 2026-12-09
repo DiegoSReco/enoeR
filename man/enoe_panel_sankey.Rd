@@ -9,7 +9,8 @@ enoe_panel_sankey(
   min_flow = 0,
   entry_exit = TRUE,
   unit = 1e+06,
-  colors = .tr_colors,
+  palette = c("classic", "okabe_ito", "arctic"),
+  colors = NULL,
   node_width = 0.06,
   ribbon_alpha = 0.45,
   label_size = 2.4,
@@ -24,12 +25,18 @@ and outgoing ribbons of each node add up to its stock).}
 \item{min_flow}{Ribbons below this weighted size are not drawn (nodes keep
 their full size). Default \code{0}.}
 
-\item{entry_exit}{Logical. Show the "Entra al panel" / "Salio del panel"
+\item{entry_exit}{Logical. Show the "Entered panel" / "Left panel"
 nodes and ribbons. Default \code{TRUE}.}
 
 \item{unit}{Divisor for node labels. Default \code{1e6} (millions, "M").}
 
-\item{colors}{Named colour vector by state code.}
+\item{palette}{Colour palette: \code{"classic"} (default; crimson, green, gold,
+brown and grey), \code{"okabe_ito"} (colour-blind safe) or \code{"arctic"} (cool,
+muted blues with aurora accents).}
+
+\item{colors}{Optional named colour vector by state code (\code{formal},
+\code{informal}, \code{desempleo}, \code{pnea}, \code{entra_panel}, \code{salio_panel},
+\code{no_especificado}) that overrides those entries of \code{palette}.}
 
 \item{node_width}{Node width as a share of the distance between columns.
 Default \code{0.06}.}
@@ -46,8 +53,8 @@ A \code{ggplot} object.
 }
 \description{
 Draws, with \code{ggplot2} only, a multi-quarter Sankey diagram: one column per
-quarter, nodes for Formal, Informal, Desempleo and PNEA (plus
-"Entra al panel" and "Salio del panel"), labelled with their weighted size,
+quarter, nodes for Formal, Informal, Unemployed and Not in labour force
+(plus "Entered panel" and "Left panel"), labelled with their weighted size,
 and ribbons between consecutive quarters whose width is proportional to the
 weighted number of persons (\code{n} of \code{\link[=enoe_panel_transitions]{enoe_panel_transitions()}}).
 
@@ -63,6 +70,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
   enoe_panel_sankey(p, unit = 1e3)       # a panel uses entrants = "residual"
   tr <- enoe_panel_transitions(p, entrants = "residual")
   enoe_panel_sankey(tr, unit = 1e3, min_flow = 500, entry_exit = FALSE)
+  enoe_panel_sankey(tr, unit = 1e3, palette = "arctic")
 }
 
 }

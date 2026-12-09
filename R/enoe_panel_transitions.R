@@ -11,25 +11,65 @@
 
 #' @keywords internal
 .tr_labels <- c(
-  entra_panel     = "Entra al panel",
+  entra_panel     = "Entered panel",
   formal          = "Formal",
   informal        = "Informal",
-  desempleo       = "Desempleo",
-  pnea            = "PNEA",
-  no_especificado = "No especificado",
-  salio_panel     = "Sali\u00f3 del panel"
+  desempleo       = "Unemployed",
+  pnea            = "Not in labour force",
+  no_especificado = "Unspecified",
+  salio_panel     = "Left panel"
+)
+
+# Colour palettes by state code (see `palette` in the plot functions)
+#' @keywords internal
+.tr_palettes <- list(
+  # crimson / green / gold, as in INEGI and CONASAMI publications
+  classic = c(
+    entra_panel     = "#C9C9C9",
+    formal          = "#9F2241",
+    informal        = "#1E5B4F",
+    desempleo       = "#D4AF37",
+    pnea            = "#8B6B3D",
+    no_especificado = "#6E6E6E",
+    salio_panel     = "#9A9A9A"
+  ),
+  # Okabe-Ito: distinguishable with the common forms of colour blindness
+  okabe_ito = c(
+    entra_panel     = "#CFCFCF",
+    formal          = "#0072B2",
+    informal        = "#E69F00",
+    desempleo       = "#D55E00",
+    pnea            = "#009E73",
+    no_especificado = "#555555",
+    salio_panel     = "#999999"
+  ),
+  # Arctic: cool, muted blues with aurora accents
+  arctic = c(
+    entra_panel     = "#D8DEE9",
+    formal          = "#5E81AC",
+    informal        = "#A3BE8C",
+    desempleo       = "#BF616A",
+    pnea            = "#B48EAD",
+    no_especificado = "#4C566A",
+    salio_panel     = "#8F9BB3"
+  )
 )
 
 #' @keywords internal
-.tr_colors <- c(
-  entra_panel     = "#C9C9C9",
-  formal          = "#9F2241",
-  informal        = "#1E5B4F",
-  desempleo       = "#D4AF37",
-  pnea            = "#8B6B3D",
-  no_especificado = "#6E6E6E",
-  salio_panel     = "#9A9A9A"
-)
+.tr_colors <- .tr_palettes$classic
+
+# Palette by name, with `colors` (named by state code) overriding entries.
+#' @keywords internal
+.tr_resolve_colors <- function(palette, colors) {
+  cols <- .tr_palettes[[palette]]
+  if (!is.null(colors)) {
+    if (is.null(names(colors)) || !all(names(colors) %in% names(cols)))
+      stop("'colors' must be named by state code: ",
+           paste(names(cols), collapse = ", "), ".")
+    cols[names(colors)] <- colors
+  }
+  cols
+}
 
 # Labour state from the precoded SDEM fields (INEGI, "Conociendo la base de
 # datos", sec. 8-9): clase1 1 = PEA, 2 = PNEA; clase2 1 = ocupada,
@@ -416,10 +456,10 @@ enoe_panel_transitions <- function(panel, age = c(15L, 98L), weight = NULL,
 #' @description
 #' * `direction = "destination"`: for persons in `state` in each origin
 #'   quarter (x axis), the share in each state of the next quarter, including
-#'   `Salio del panel` (`share_of_origin`).
+#'   `Left panel` (`share_of_origin`).
 #' * `direction = "origin"`: for persons in `state` in each destination
 #'   quarter (x axis), the share coming from each state of the previous
-#'   quarter, including `Entra al panel` (`share_of_destination`).
+#'   quarter, including `Entered panel` (`share_of_destination`).
 #'
 #' Requires the suggested package `ggplot2`.
 #'
@@ -427,8 +467,12 @@ enoe_panel_transitions <- function(panel, age = c(15L, 98L), weight = NULL,
 #' @param state One of `"formal"`, `"informal"`, `"desempleo"`, `"pnea"`.
 #' @param direction `"destination"` (default) or `"origin"`.
 #' @param labels Logical. Print the percentages on the bars. Default `TRUE`.
-#' @param colors Named colour vector by state code. Default: crimson, green,
-#'   gold, brown and grey.
+#' @param palette Colour palette: `"classic"` (default; crimson, green, gold,
+#'   brown and grey), `"okabe_ito"` (colour-blind safe) or `"arctic"` (cool,
+#'   muted blues with aurora accents).
+#' @param colors Optional named colour vector by state code (`formal`,
+#'   `informal`, `desempleo`, `pnea`, `entra_panel`, `salio_panel`,
+#'   `no_especificado`) that overrides those entries of `palette`.
 #' @param min_label Smallest percentage printed on a bar. Default `2`.
 #' @param quarter_sep Text between year and quarter on the x axis: `"-Q"`
 #'   (default, `2023-Q1`) or e.g. `"T"` (INEGI style, `2023T1`).
@@ -441,16 +485,20 @@ enoe_panel_transitions <- function(panel, age = c(15L, 98L), weight = NULL,
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
 #'   enoe_transitions_plot(tr, "formal", "destination")
 #'   enoe_transitions_plot(tr, "informal", "origin", quarter_sep = "T")
+#'   enoe_transitions_plot(tr, "formal", palette = "okabe_ito")
 #' }
 #'
 #' @seealso [enoe_panel_transitions()], [enoe_panel_sankey()]
 #' @export
 enoe_transitions_plot <- function(tr, state = "formal",
                                   direction = c("destination", "origin"),
-                                  labels = TRUE, colors = .tr_colors,
-                                  min_label = 2, quarter_sep = "-Q") {
+                                  labels = TRUE,
+                                  palette = c("classic", "okabe_ito", "arctic"),
+                                  colors = NULL, min_label = 2,
+                                  quarter_sep = "-Q") {
   .need_ggplot()
   direction <- match.arg(direction)
+  colors <- .tr_resolve_colors(match.arg(palette), colors)
   if (!all(c("from_state", "to_state", "share_of_origin") %in% names(tr)))
     stop("'tr' must come from enoe_panel_transitions().")
   state <- match.arg(state, c("formal", "informal", "desempleo", "pnea"))
@@ -476,7 +524,7 @@ enoe_transitions_plot <- function(tr, state = "formal",
              "desempleo", "informal", "formal")
   lv  <- intersect(stack, unique(d$cat))
   lab <- unname(.tr_labels[lv])
-  lab[lv == state] <- paste0(lab[lv == state], " (se queda)")
+  lab[lv == state] <- paste0(lab[lv == state], " (stays)")
   d$cat <- factor(d$cat, levels = lv, labels = lab)
   cols <- stats::setNames(unname(colors[lv]), lab)
   # dark text on light fills
@@ -509,8 +557,8 @@ enoe_transitions_plot <- function(tr, state = "formal",
 #'
 #' @description
 #' Draws, with `ggplot2` only, a multi-quarter Sankey diagram: one column per
-#' quarter, nodes for Formal, Informal, Desempleo and PNEA (plus
-#' "Entra al panel" and "Salio del panel"), labelled with their weighted size,
+#' quarter, nodes for Formal, Informal, Unemployed and Not in labour force
+#' (plus "Entered panel" and "Left panel"), labelled with their weighted size,
 #' and ribbons between consecutive quarters whose width is proportional to the
 #' weighted number of persons (`n` of [enoe_panel_transitions()]).
 #'
@@ -525,10 +573,10 @@ enoe_transitions_plot <- function(tr, state = "formal",
 #'   and outgoing ribbons of each node add up to its stock).
 #' @param min_flow Ribbons below this weighted size are not drawn (nodes keep
 #'   their full size). Default `0`.
-#' @param entry_exit Logical. Show the "Entra al panel" / "Salio del panel"
+#' @param entry_exit Logical. Show the "Entered panel" / "Left panel"
 #'   nodes and ribbons. Default `TRUE`.
 #' @param unit Divisor for node labels. Default `1e6` (millions, "M").
-#' @param colors Named colour vector by state code.
+#' @inheritParams enoe_transitions_plot
 #' @param node_width Node width as a share of the distance between columns.
 #'   Default `0.06`.
 #' @param ribbon_alpha Ribbon transparency. Default `0.45`.
@@ -544,15 +592,18 @@ enoe_transitions_plot <- function(tr, state = "formal",
 #'   enoe_panel_sankey(p, unit = 1e3)       # a panel uses entrants = "residual"
 #'   tr <- enoe_panel_transitions(p, entrants = "residual")
 #'   enoe_panel_sankey(tr, unit = 1e3, min_flow = 500, entry_exit = FALSE)
+#'   enoe_panel_sankey(tr, unit = 1e3, palette = "arctic")
 #' }
 #'
 #' @seealso [enoe_panel_transitions()], [enoe_transitions_plot()]
 #' @export
 enoe_panel_sankey <- function(x, min_flow = 0, entry_exit = TRUE, unit = 1e6,
-                              colors = .tr_colors, node_width = 0.06,
+                              palette = c("classic", "okabe_ito", "arctic"),
+                              colors = NULL, node_width = 0.06,
                               ribbon_alpha = 0.45, label_size = 2.4,
                               quarter_sep = "Q") {
   .need_ggplot()
+  colors <- .tr_resolve_colors(match.arg(palette), colors)
   tr <- if ("panel_id" %in% names(x)) enoe_panel_transitions(x, entrants = "residual")
         else data.table::as.data.table(x)
   if (!all(c("from_idx", "to_idx", "from_state", "to_state", "n") %in% names(tr)))
@@ -649,7 +700,7 @@ enoe_panel_sankey <- function(x, min_flow = 0, entry_exit = TRUE, unit = 1e6,
     ggplot2::geom_text(data = heads, ggplot2::aes(x = x, y = y, label = label),
                        fontface = "bold", size = label_size + 0.4) +
     ggplot2::scale_fill_manual(values = colors, guide = "none") +
-    ggplot2::scale_x_continuous(expand = ggplot2::expansion(add = c(0.15, 0.5))) +
+    ggplot2::scale_x_continuous(expand = ggplot2::expansion(add = c(0.15, 0.9))) +
     ggplot2::labs(title = "Transitions between labour states",
                   subtitle = "Weighted persons; ribbons link consecutive quarters",
                   caption = "Source: INEGI, ENOE microdata (enoeR).") +

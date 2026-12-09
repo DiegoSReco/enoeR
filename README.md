@@ -267,9 +267,14 @@ tr[from_state == "formal", .(from_period, to_state, share_of_origin)]       # wh
 tr[to_state == "informal", .(to_period, from_state, share_of_destination)]  # where do they come from?
 attr(tr, "enoe_transitions")$retention                                      # share followed
 
-enoe_transitions_plot(tr, "formal", "destination")   # stacked bars, incl. "Salio del panel"
-enoe_transitions_plot(tr, "informal", "origin")      # stacked bars, incl. "Entra al panel"
+enoe_transitions_plot(tr, "formal", "destination")   # stacked bars, incl. "Left panel"
+enoe_transitions_plot(tr, "informal", "origin")      # stacked bars, incl. "Entered panel"
 enoe_panel_sankey(tr)                                # multi-quarter Sankey (ggplot2 only)
+
+# palette = "classic" (default), "okabe_ito" (colour-blind safe) or "arctic";
+# `colors` overrides single states, e.g. colors = c(formal = "#1B4F72")
+enoe_transitions_plot(tr, "formal", palette = "okabe_ito")
+enoe_panel_sankey(tr, palette = "arctic")
 ```
 
 States come from SDEM precoded fields only: formal `clase2 == 1 & emp_ppal == 2`,
@@ -286,12 +291,13 @@ calendar-consecutive quarters are linked.
 `data-raw/replicate_conasami_transitions.R` validates these functions against
 CONASAMI's August 2026 report (2023 Q1 - 2026 Q2).
 
-<img src="man/figures/transitions-destino-formal.png" width="100%" alt="Stacked bars: destination of formal workers, 2023-2026" />
+<img src="man/figures/transitions-destination-formal.png" width="100%" alt="Stacked bars: destination of formal workers, 2023-2026" />
 
 <img src="man/figures/transitions-sankey.png" width="100%" alt="Sankey of labour-state transitions, 2023-2026" />
 
 *Destination of formal workers and Sankey of labour states, ENOE SDEM 2023 Q1 -
-2026 Q2 (population 15+, `fac_tri`; colours as in CONASAMI's report).*
+2026 Q2 (population 15+, `fac_tri`; palettes `"okabe_ito"` and `"arctic"`).
+Built with `data-raw/readme_figures.R`.*
 
 **Validation against CONASAMI (August 2026 report, pp. 23-26).** Over the 130
 bar cells of the destination-of-formal and origin-of-informal charts the mean
@@ -347,8 +353,8 @@ every function on the sheet is exported).
 | `enoe_panel_flow(panel)` | Units followed, leaving by design and lost to attrition per quarter, plus cohort counts |
 | `enoe_panel_plot(panel, type)` | `ggplot2` plots: `"cohorts"`, `"match"`, `"outcome"`, `"flow"` |
 | `enoe_panel_transitions(panel, age, weight, entrants, se)` | Weighted transitions between consecutive quarters among formal, informal, desempleo, PNEA, plus entra / salio del panel |
-| `enoe_transitions_plot(tr, state, direction)` | Stacked bars: destination (or origin) of the people in one state |
-| `enoe_panel_sankey(x, min_flow, entry_exit)` | Multi-quarter Sankey of labour states drawn with `ggplot2` |
+| `enoe_transitions_plot(tr, state, direction, palette)` | Stacked bars: destination (or origin) of the people in one state |
+| `enoe_panel_sankey(x, min_flow, entry_exit, palette)` | Multi-quarter Sankey of labour states drawn with `ggplot2` |
 | `enoe_panel_diagram(panel)` | Mermaid flowchart with the number of units followed between quarters, design exits and attrition |
 | `enoe_diagram_view(x)` / `plot(x)` | Render the output of `enoe_panel_diagram()` or `enoe_schema()` in the RStudio Viewer or browser (Mermaid via CDN) |
 | `enoe_schema(include_panel)` | Mermaid diagram of the tables, keys and panel unit |

@@ -9,7 +9,8 @@ enoe_transitions_plot(
   state = "formal",
   direction = c("destination", "origin"),
   labels = TRUE,
-  colors = .tr_colors,
+  palette = c("classic", "okabe_ito", "arctic"),
+  colors = NULL,
   min_label = 2,
   quarter_sep = "-Q"
 )
@@ -23,8 +24,13 @@ enoe_transitions_plot(
 
 \item{labels}{Logical. Print the percentages on the bars. Default \code{TRUE}.}
 
-\item{colors}{Named colour vector by state code. Default: crimson, green,
-gold, brown and grey.}
+\item{palette}{Colour palette: \code{"classic"} (default; crimson, green, gold,
+brown and grey), \code{"okabe_ito"} (colour-blind safe) or \code{"arctic"} (cool,
+muted blues with aurora accents).}
+
+\item{colors}{Optional named colour vector by state code (\code{formal},
+\code{informal}, \code{desempleo}, \code{pnea}, \code{entra_panel}, \code{salio_panel},
+\code{no_especificado}) that overrides those entries of \code{palette}.}
 
 \item{min_label}{Smallest percentage printed on a bar. Default \code{2}.}
 
@@ -38,10 +44,10 @@ A \code{ggplot} object.
 \itemize{
 \item \code{direction = "destination"}: for persons in \code{state} in each origin
 quarter (x axis), the share in each state of the next quarter, including
-\verb{Salio del panel} (\code{share_of_origin}).
+\verb{Left panel} (\code{share_of_origin}).
 \item \code{direction = "origin"}: for persons in \code{state} in each destination
 quarter (x axis), the share coming from each state of the previous
-quarter, including \verb{Entra al panel} (\code{share_of_destination}).
+quarter, including \verb{Entered panel} (\code{share_of_destination}).
 }
 
 Requires the suggested package \code{ggplot2}.
@@ -52,6 +58,7 @@ tr <- enoe_panel_transitions(p, entrants = "residual")
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   enoe_transitions_plot(tr, "formal", "destination")
   enoe_transitions_plot(tr, "informal", "origin", quarter_sep = "T")
+  enoe_transitions_plot(tr, "formal", palette = "okabe_ito")
 }
 
 }

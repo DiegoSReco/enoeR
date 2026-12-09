@@ -41,7 +41,12 @@
 
 * `enoe_transitions_plot()`: stacked bars of the destination (or origin) of
   the people in one state, and `enoe_panel_sankey()`: multi-quarter Sankey
-  diagram drawn with `ggplot2` only.
+  diagram drawn with `ggplot2` only. All plot text is in English (state
+  labels "Unemployed", "Not in labour force", "Entered panel", "Left panel",
+  "(stays)"); the state codes in the data are unchanged. Both functions take
+  `palette = "classic"` (default), `"okabe_ito"` (colour-blind safe) or
+  `"arctic"`; `colors` now defaults to `NULL` and overrides single states of
+  the palette.
 
 * `data-raw/replicate_conasami_transitions.R`: validation against CONASAMI,
   "Informe mensual sobre el comportamiento de la economia, Agosto 2026"
