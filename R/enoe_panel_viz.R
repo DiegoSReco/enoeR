@@ -35,6 +35,12 @@
 #' `n_new` in the first quarter of the panel is left-censored: those units may
 #' have been interviewed before the panel starts.
 #'
+#' @examples
+#' p  <- enoe_panel(enoe_toy, "person")
+#' fl <- enoe_panel_flow(p)
+#' fl$flow
+#' head(fl$cohorts)
+#'
 #' @seealso [enoe_panel()], [enoe_panel_plot()]
 #' @export
 enoe_panel_flow <- function(panel) {
@@ -105,10 +111,10 @@ enoe_panel_flow <- function(panel) {
 #' @return A `ggplot` object.
 #'
 #' @examples
-#' \dontrun{
-#' p <- enoe_panel(enoe_list(2022, 2023, tables = "sdem"), "person")
-#' enoe_panel_plot(p, "cohorts")
-#' enoe_panel_plot(p, "outcome")
+#' p <- enoe_panel(enoe_toy, "person")
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   enoe_panel_plot(p, "cohorts")
+#'   enoe_panel_plot(p, "outcome")
 #' }
 #'
 #' @seealso [enoe_panel_flow()], [enoe_schema()]
@@ -244,10 +250,8 @@ enoe_panel_plot <- function(panel, type = c("cohorts", "match", "outcome", "flow
 #'   quarters the diagram gets long; subset the panel first.
 #'
 #' @examples
-#' \dontrun{
-#' p <- enoe_panel(enoe_list(2023, 2024, tables = "sdem"), "person")
+#' p <- enoe_panel(enoe_toy, "person")
 #' enoe_panel_diagram(p)
-#' }
 #'
 #' @seealso [enoe_panel_flow()], [enoe_panel_plot()]
 #' @export
@@ -375,10 +379,13 @@ print.enoe_schema <- function(x, ...) {
 #' @return The HTML file path, invisibly.
 #'
 #' @examples
-#' \dontrun{
-#' enoe_diagram_view(enoe_schema())
-#' enoe_diagram_view(enoe_panel_diagram(panel))
-#' plot(enoe_schema())
+#' # Writes an HTML file to tempdir(); a viewer or browser opens only in an
+#' # interactive session (the page loads Mermaid from a CDN).
+#' f <- enoe_diagram_view(enoe_schema(), open = FALSE)
+#' file.exists(f)
+#' if (interactive()) {
+#'   enoe_diagram_view(enoe_panel_diagram(enoe_panel(enoe_toy, "person")))
+#'   plot(enoe_schema())
 #' }
 #'
 #' @seealso [enoe_panel_plot()] for a flowchart drawn in R without Mermaid.

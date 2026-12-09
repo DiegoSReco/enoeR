@@ -23,9 +23,12 @@ export(enoe_transitions_plot)
 export(inegi_series)
 importFrom(curl,
   curl_download,
-  curl_fetch_memory
+  curl_fetch_memory,
+  new_handle
 )
 importFrom(data.table,
+  ":=",
+  .N,
   as.data.table,
   copy,
   data.table,
@@ -38,3 +41,4 @@ importFrom(data.table,
   shift
 )
 importFrom(glue,glue)
+importFrom(utils,unzip)

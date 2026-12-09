@@ -85,20 +85,16 @@
 #'   `n_obs_distribution`, `retention` and `flags`.
 #'
 #' @examples
-#' \dontrun{
-#' x <- enoe_list(2022, 2023)
-#' p <- enoe_panel(x, level = "person")
-#' h <- enoe_panel(x, level = "household", min_waves = 2)
+#' # Offline example with the synthetic `enoe_toy` (same structure as
+#' # enoe_list() output); with real data use e.g. x <- enoe_list(2022, 2023)
+#' p <- enoe_panel(enoe_toy, level = "person", filter_valid = TRUE)
+#' h <- enoe_panel(enoe_toy, level = "household", min_waves = 2)
+#' p[, .N, by = n_obs]
 #'
-#' # From tables joined by hand: SDEM + COE1T of three quarters
-#' q <- list(
-#'   enoe_2024_t4 = enoe_join(enoe_load(2024, 4, c("sdem", "coe1t")), "person"),
-#'   enoe_2025_t1 = enoe_join(enoe_load(2025, 1, c("sdem", "coe1t")), "person"),
-#'   enoe_2025_t2 = enoe_join(enoe_load(2025, 2, c("sdem", "coe1t")), "person")
-#' )
-#' p <- enoe_panel(q, level = "person")
-#' attr(p, "enoe_checks")$retention
-#' }
+#' # From tables joined by hand, one enoe_join() result per quarter
+#' q <- lapply(enoe_toy, enoe_join, level = "person")
+#' p2 <- enoe_panel(q, level = "person")
+#' attr(p2, "enoe_checks")$retention
 #'
 #' @seealso [enoe_join()], [enoe_list()]
 #' @importFrom data.table rbindlist setorderv shift

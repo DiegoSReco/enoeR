@@ -5,27 +5,34 @@
 \title{Download and load ENOE microdata tables for a single quarter}
 \usage{
 enoe_load(
-  año,
+  year,
   n_trim,
   tables = c("sdem", "coe1t", "coe2t", "hog", "viv"),
-  quiet = FALSE
+  quiet = FALSE,
+  timeout = 1800
 )
 }
 \arguments{
-\item{año}{Integer. Survey year (2005 or later).}
+\item{year}{Integer. Survey year (2005 or later). Called \code{año} in
+enoeR versions before 0.1.0.}
 
-\item{n_trim}{Integer. Survey quarter (1–4).}
+\item{n_trim}{Integer. Survey quarter (1-4).}
 
 \item{tables}{Character vector. One or more of \code{"sdem"}, \code{"coe1t"},
 \code{"coe2t"}, \code{"hog"}, \code{"viv"}. Defaults to all five.}
 
 \item{quiet}{Logical. If \code{TRUE}, suppresses all progress messages.
 Default \code{FALSE}.}
+
+\item{timeout}{Numeric. Seconds allowed for the whole download before it
+is abandoned. Default \code{1800} (the ZIP files are tens of MB).}
 }
 \value{
 A named list of \code{data.table} objects, one element per requested
 table. Elements for tables not found in the ZIP are \code{NULL} (with a
-warning).
+warning). If INEGI's server cannot be reached or the file is not
+available, the function stops with an informative error of class
+\code{enoe_download_error} (caught and retried by \code{\link[=enoe_list]{enoe_list()}}).
 }
 \description{
 Downloads the ZIP archive for a given year and quarter from INEGI's
@@ -35,11 +42,11 @@ questionnaire modules into memory as \code{data.table} objects.
 The function handles all naming conventions used by INEGI across the
 three survey editions:\tabular{lll}{
    Period \tab Edition \tab URL pattern \cr
-   2005 Q1 – 2020 Q1 \tab ENOE \tab \verb{\{year\}trim\{q\}_csv.zip} \cr
-   2020 Q3 – 2022 Q4 \tab ENOE-N \tab \verb{enoe_n_\{year\}_trim\{q\}_csv.zip} \cr
+   2005 Q1 - 2020 Q1 \tab ENOE \tab \verb{\{year\}trim\{q\}_csv.zip} \cr
+   2020 Q3 - 2022 Q4 \tab ENOE-N \tab \verb{enoe_n_\{year\}_trim\{q\}_csv.zip} \cr
    2023 Q1 onwards \tab ENOE \tab \verb{enoe_\{year\}_trim\{q\}_csv.zip} \cr
 }
-Note: 2020 Q2 does not exist as ENOE — INEGI conducted thetelephone survey ETOE instead. The function raises an informativeerror for that quarter.
+Note: 2020 Q2 does not exist as ENOE: INEGI conducted thetelephone survey ETOE instead. The function raises an informativeerror for that quarter.
 }
 \details{
 \subsection{Table descriptions}{\tabular{lll}{
@@ -65,6 +72,8 @@ decompressed CSVs are also removed immediately after loading.
 }
 }
 \examples{
+# Downloads tens of MB from INEGI; see `enoe_toy` for an offline object
+# with the same structure.
 \dontrun{
 # Load all five tables for Q1 2024
 q1_2024 <- enoe_load(2024, 1)

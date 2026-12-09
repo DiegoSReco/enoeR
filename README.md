@@ -1,15 +1,15 @@
 # enoeR <img src="man/figures/logo.png" align="right" height="139" alt="" />
 
 <!-- badges: start -->
-[![R-CMD-check](https://github.com/your-username/enoeR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/your-username/enoeR/actions/workflows/R-CMD-check.yaml)
-[![Codecov test coverage](https://codecov.io/gh/your-username/enoeR/branch/main/graph/badge.svg)](https://app.codecov.io/gh/your-username/enoeR?branch=main)
+[![R-CMD-check](https://github.com/DiegoSReco/enoeR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/DiegoSReco/enoeR/actions/workflows/R-CMD-check.yaml)
+[![Codecov test coverage](https://codecov.io/gh/DiegoSReco/enoeR/branch/master/graph/badge.svg)](https://app.codecov.io/gh/DiegoSReco/enoeR?branch=master)
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
 > **Download and process Mexico's National Survey of Occupation and Employment (ENOE) microdata directly from INEGI.**
 
----
+***
 
 ## Overview
 
@@ -32,7 +32,7 @@ The package:
 - Builds an individual or household **rotating panel** across quarters,
   following INEGI's tracking rules
 
----
+***
 
 ## Survey editions covered
 
@@ -43,7 +43,7 @@ The package:
 | 2020 Q3 – 2022 Q4        | ENOE-N   | `enoe_n_{year}_trim{q}_csv.zip`      |
 | 2023 Q1 onwards          | ENOE     | `enoe_{year}_trim{q}_csv.zip`        |
 
----
+***
 
 ## Tables available
 
@@ -55,7 +55,7 @@ The package:
 | `hog`  | Cuestionario de Hogar (HOG)                     | Household composition           |
 | `viv`  | Cuestionario de Vivienda (VIV)                  | Dwelling characteristics        |
 
----
+***
 
 ## Installation
 
@@ -66,7 +66,7 @@ remotes::install_github("DiegoSReco/enoeR")
 ```
 If error use `force = TRUE` to force installation.
 
----
+***
 ## Quick start
 
 ### Single quarter
@@ -267,9 +267,14 @@ tr[from_state == "formal", .(from_period, to_state, share_of_origin)]       # wh
 tr[to_state == "informal", .(to_period, from_state, share_of_destination)]  # where do they come from?
 attr(tr, "enoe_transitions")$retention                                      # share followed
 
-enoe_transitions_plot(tr, "formal", "destination")   # stacked bars, incl. "Salio del panel"
-enoe_transitions_plot(tr, "informal", "origin")      # stacked bars, incl. "Entra al panel"
+enoe_transitions_plot(tr, "formal", "destination")   # stacked bars, incl. "Left panel"
+enoe_transitions_plot(tr, "informal", "origin")      # stacked bars, incl. "Entered panel"
 enoe_panel_sankey(tr)                                # multi-quarter Sankey (ggplot2 only)
+
+# palette = "classic" (default), "okabe_ito" (colour-blind safe) or "arctic";
+# `colors` overrides single states, e.g. colors = c(formal = "#1B4F72")
+enoe_transitions_plot(tr, "formal", palette = "okabe_ito")
+enoe_panel_sankey(tr, palette = "arctic")
 ```
 
 States come from SDEM precoded fields only: formal `clase2 == 1 & emp_ppal == 2`,
@@ -286,12 +291,13 @@ calendar-consecutive quarters are linked.
 `data-raw/replicate_conasami_transitions.R` validates these functions against
 CONASAMI's August 2026 report (2023 Q1 - 2026 Q2).
 
-<img src="man/figures/transitions-destino-formal.png" width="100%" alt="Stacked bars: destination of formal workers, 2023-2026" />
+<img src="man/figures/transitions-destination-formal.png" width="100%" alt="Stacked bars: destination of formal workers, 2023-2026" />
 
 <img src="man/figures/transitions-sankey.png" width="100%" alt="Sankey of labour-state transitions, 2023-2026" />
 
 *Destination of formal workers and Sankey of labour states, ENOE SDEM 2023 Q1 -
-2026 Q2 (population 15+, `fac_tri`; colours as in CONASAMI's report).*
+2026 Q2 (population 15+, `fac_tri`; palettes `"okabe_ito"` and `"arctic"`).
+Built with `data-raw/readme_figures.R`.*
 
 **Validation against CONASAMI (August 2026 report, pp. 23-26).** Over the 130
 bar cells of the destination-of-formal and origin-of-informal charts the mean
@@ -319,7 +325,7 @@ enoe_benchmark(est, ref, tol_rel = 0.005, tol_pp = 0.1)
 compared in relative terms and rates in percentage points. The tolerances are
 conventions to set, not INEGI figures. Standard errors are not computed yet.
 
----
+***
 
 ## Cheat sheet
 
@@ -331,13 +337,13 @@ every function on the sheet is exported).
 
 [![enoeR cheat sheet, page 1](cheatsheet/enoeR-cheatsheet-p1.png)](cheatsheet/enoeR-cheatsheet.pdf)
 
----
+***
 
 ## Function reference
 
 | Function | Description |
 |---|---|
-| `enoe_load(año, n_trim, tables, quiet)` | Download a single quarter |
+| `enoe_load(year, n_trim, tables, quiet, timeout)` | Download a single quarter |
 | `enoe_list(start_year, end_year, ...)` | Batch download across multiple quarters |
 | `enoe_extract(enoe_list_output, table_name)` | Extract one table from all quarters |
 | `enoe_stack(enoe_list_output, table_name)` | Stack table into one long `data.table` |
@@ -347,8 +353,8 @@ every function on the sheet is exported).
 | `enoe_panel_flow(panel)` | Units followed, leaving by design and lost to attrition per quarter, plus cohort counts |
 | `enoe_panel_plot(panel, type)` | `ggplot2` plots: `"cohorts"`, `"match"`, `"outcome"`, `"flow"` |
 | `enoe_panel_transitions(panel, age, weight, entrants, se)` | Weighted transitions between consecutive quarters among formal, informal, desempleo, PNEA, plus entra / salio del panel |
-| `enoe_transitions_plot(tr, state, direction)` | Stacked bars: destination (or origin) of the people in one state |
-| `enoe_panel_sankey(x, min_flow, entry_exit)` | Multi-quarter Sankey of labour states drawn with `ggplot2` |
+| `enoe_transitions_plot(tr, state, direction, palette)` | Stacked bars: destination (or origin) of the people in one state |
+| `enoe_panel_sankey(x, min_flow, entry_exit, palette)` | Multi-quarter Sankey of labour states drawn with `ggplot2` |
 | `enoe_panel_diagram(panel)` | Mermaid flowchart with the number of units followed between quarters, design exits and attrition |
 | `enoe_diagram_view(x)` / `plot(x)` | Render the output of `enoe_panel_diagram()` or `enoe_schema()` in the RStudio Viewer or browser (Mermaid via CDN) |
 | `enoe_schema(include_panel)` | Mermaid diagram of the tables, keys and panel unit |
@@ -392,7 +398,7 @@ attr(panel, "enoe_checks")$flags         # n_ent / age / sex consistency
 hh3 <- enoe_panel(x, level = "household", min_waves = 3)
 ```
 
----
+***
 
 ## Development roadmap
 
@@ -407,7 +413,7 @@ hh3 <- enoe_panel(x, level = "household", min_waves = 3)
 - [ ] `enoe_indicators()` / `enoe_benchmark()` — comparison with INEGI figures (in progress: first real comparison pending token and series ids)
 - [ ] `enoe_codebook()` — variable labels from INEGI dictionaries
 
----
+***
 
 ## Citation
 
@@ -416,11 +422,11 @@ hh3 <- enoe_panel(x, level = "household", min_waves = 3)
   author  = {DiegoSReco},
   title   = {{enoeR}: Download and Process Mexico's ENOE Labour Force Survey Microdata},
   year    = {2025},
-  url     = {https://github.com/your-username/enoeR}
+  url     = {https://github.com/DiegoSReco/enoeR}
 }
 ```
 
----
+***
 
 ## Data source
 

@@ -19,9 +19,10 @@ Description: Provides a programmatic interface to download, load, and manage
     facilitate multi-period panel assembly and table stacking for use in
     labour-market research, wage-gap decomposition, and related analyses.
 License: MIT + file LICENSE
-URL: https://github.com/your-username/enoeR
-BugReports: https://github.com/your-username/enoeR/issues
+URL: https://github.com/DiegoSReco/enoeR
+BugReports: https://github.com/DiegoSReco/enoeR/issues
 Encoding: UTF-8
+LazyData: true
 Roxygen: list(markdown = TRUE)
 Language: en-US
 Depends: 

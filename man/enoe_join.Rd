@@ -51,12 +51,16 @@ Columns present in the base table and in a joined table (for example the
 weights) are kept from the base table only.
 }
 \examples{
-\dontrun{
-q <- enoe_load(2023, 1)
+# One quarter of the synthetic `enoe_toy`; with real data use
+# q <- enoe_load(2023, 1)
+q <- enoe_toy$enoe_2023_t1
 persons    <- enoe_join(q, level = "person")
 households <- enoe_join(q, level = "household")
 attr(persons, "enoe_checks")
-}
+
+# Every quarter of an enoe_list() result at once
+all_q <- enoe_join(enoe_toy, level = "person", filter_valid = TRUE)
+names(all_q)
 
 }
 \seealso{

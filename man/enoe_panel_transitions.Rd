@@ -128,9 +128,9 @@ quarters share respondents (rotating panel), so their SEs must not be
 combined as if independent.
 }
 \examples{
-\dontrun{
-x  <- enoe_list(2023, 2024, tables = "sdem")
-p  <- enoe_panel(x, level = "person", filter_valid = TRUE)
+# Synthetic `enoe_toy`; with real data use e.g.
+# p <- enoe_panel(enoe_list(2023, 2024, tables = "sdem"), "person", filter_valid = TRUE)
+p  <- enoe_panel(enoe_toy, level = "person", filter_valid = TRUE)
 tr <- enoe_panel_transitions(p)
 
 # Where do formal workers go?
@@ -138,8 +138,12 @@ tr[from_state == "formal", .(from_period, to_state, share_of_origin)]
 # Where do informal workers come from?
 tr[to_state == "informal", .(to_period, from_state, share_of_destination)]
 
-enoe_transitions_plot(tr, "formal", "destination")
-enoe_panel_sankey(tr)
+# Entrants as the residual of the destination stock (Sankey nodes add up)
+tr_res <- enoe_panel_transitions(p, entrants = "residual")
+
+# Design-based standard errors (needs the 'survey' package)
+if (requireNamespace("survey", quietly = TRUE)) {
+  tr_se <- enoe_panel_transitions(p, se = TRUE)
 }
 
 }

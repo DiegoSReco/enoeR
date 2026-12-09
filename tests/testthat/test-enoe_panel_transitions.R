@@ -147,6 +147,26 @@ test_that("transition plots and Sankey are ggplot objects", {
   expect_silent(ggplot2::ggplot_build(enoe_transitions_plot(tr, "formal")))
 })
 
+test_that("plots use English labels and selectable palettes", {
+  skip_if_not_installed("ggplot2")
+  p  <- enoe_panel(x_tr, "person")
+  tr <- enoe_panel_transitions(p)
+  g  <- enoe_transitions_plot(tr, "formal", "destination", palette = "okabe_ito")
+  expect_true("Left panel" %in% levels(g$data$cat))
+  fills <- ggplot2::ggplot_build(g)$data[[1]]$fill
+  expect_true(.tr_palettes$okabe_ito[["informal"]] %in% fills)
+  g1 <- enoe_transitions_plot(tr, "informal", "destination")
+  expect_true("Formal" %in% levels(g1$data$cat))
+  g2 <- enoe_transitions_plot(tr, "informal", "origin", palette = "arctic",
+                              colors = c(formal = "#123456"))
+  expect_true("#123456" %in% ggplot2::ggplot_build(g2)$data[[1]]$fill)
+  expect_true("Entered panel" %in% levels(g2$data$cat))
+  for (pal in names(.tr_palettes))
+    expect_silent(ggplot2::ggplot_build(enoe_panel_sankey(tr, palette = pal)))
+  expect_error(enoe_panel_sankey(tr, palette = "nope"))
+  expect_error(enoe_transitions_plot(tr, colors = c(foo = "red")), "named by state")
+})
+
 test_that("design-based SEs are added with se = TRUE", {
   skip_if_not_installed("survey")
   p <- enoe_panel(x_tr, "person")

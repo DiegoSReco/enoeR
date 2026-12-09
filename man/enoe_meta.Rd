@@ -17,9 +17,6 @@ Convenience function to display the \code{enoe_meta} attribute attached by
 \code{\link[=enoe_list]{enoe_list()}}.
 }
 \examples{
-\dontrun{
-enoe_list_output <- enoe_list(2023, 2024)
-enoe_meta(enoe_list_output)
-}
+enoe_meta(enoe_toy)
 
 }

@@ -29,8 +29,10 @@
 #'   `"enoe_meta"` attribute with download metadata.
 #'
 #' @examples
+#' # Downloads tens of MB per quarter from INEGI; see `enoe_toy` for an
+#' # offline object with the same structure.
 #' \dontrun{
-#' # All quarters 2022–2024, all tables
+#' # All quarters 2022-2024, all tables
 #' enoe_list_output <- enoe_list(2022, 2024)
 #'
 #' # Only SDEM and COE1T
@@ -78,7 +80,7 @@ enoe_list <- function(
   # Remove ETOE quarter
   etoe <- grid$year == 2020L & grid$quarter == 2L
   if (any(etoe)) {
-    message("  ⚠  2020 Q2 excluded (ETOE period — no ENOE microdata).")
+    message("  !  2020 Q2 excluded (ETOE period - no ENOE microdata).")
     grid <- grid[!etoe, ]
   }
 
@@ -87,12 +89,12 @@ enoe_list <- function(
 
   if (!quiet) {
     message(glue::glue(
-      "\n╔══════════════════════════════════════════════╗",
-      "\n║  enoeR :: Batch Download                     ║",
-      "\n║  Period : {start_year} Q{start_q}  →  {end_year} Q{end_q}  ║",
-      "\n║  Tables : {paste(tables, collapse = ', ')}",
-      "\n║  Quarters: {total}",
-      "\n╚══════════════════════════════════════════════╝\n"
+      "\n================================================",
+      "\n  enoeR :: Batch Download",
+      "\n  Period  : {start_year} Q{start_q} -> {end_year} Q{end_q}",
+      "\n  Tables  : {paste(tables, collapse = ', ')}",
+      "\n  Quarters: {total}",
+      "\n================================================\n"
     ))
   }
 
@@ -111,7 +113,7 @@ enoe_list <- function(
       tryCatch({
         t0 <- proc.time()["elapsed"]
         result <- enoe_load(
-          año    = yr,
+          year   = yr,
           n_trim = qt,
           tables = tables,
           quiet  = TRUE
@@ -121,13 +123,13 @@ enoe_list <- function(
       }, error = function(e) {
         if (attempt <= retry_times) {
           message(glue::glue(
-            "    ⚠  Attempt {attempt} failed. Retrying in {retry_wait}s...",
+            "    !  Attempt {attempt} failed. Retrying in {retry_wait}s...",
             " ({conditionMessage(e)})"
           ))
           Sys.sleep(retry_wait)
         } else {
           message(glue::glue(
-            "    ✗  FAILED after {retry_times} retries: {yr} Q{qt}.",
+            "    x  FAILED after {retry_times} retries: {yr} Q{qt}.",
             " ({conditionMessage(e)})"
           ))
         }
@@ -141,7 +143,7 @@ enoe_list <- function(
         glue::glue("{t}={format(nrow(ok[[t]]), big.mark = ',')}rows")),
         collapse = " | "
       )
-      message(glue::glue("    ✓ {summary_str} | time={round(elapsed, 1)}s"))
+      message(glue::glue("    OK {summary_str} | time={round(elapsed, 1)}s"))
     }
 
     list(key = key, data = result, elapsed = elapsed)
@@ -158,9 +160,9 @@ enoe_list <- function(
 
   if (!quiet) {
     message(glue::glue(
-      "\n┌──────────────────────────────────────────────┐",
-      "\n│  Complete: {n_ok}/{total} OK  |  {n_fail} failed",
-      "\n└──────────────────────────────────────────────┘"
+      "\n------------------------------------------------",
+      "\n  Complete: {n_ok}/{total} OK  |  {n_fail} failed",
+      "\n------------------------------------------------"
     ))
     avail_df <- data.frame(
       Quarter = names(enoe_list_output),
@@ -168,7 +170,8 @@ enoe_list <- function(
                        "FAILED", "OK"),
       stringsAsFactors = FALSE
     )
-    print(avail_df, row.names = FALSE)
+    message(paste(utils::capture.output(print(avail_df, row.names = FALSE)),
+                  collapse = "\n"))
   }
 
   # ── 4. Metadata attribute ────────────────────────────────────

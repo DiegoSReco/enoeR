@@ -41,8 +41,8 @@ INEGI (2024). \emph{Encuesta Nacional de Ocupación y Empleo}.
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/your-username/enoeR}
-  \item Report bugs at \url{https://github.com/your-username/enoeR/issues}
+  \item \url{https://github.com/DiegoSReco/enoeR}
+  \item Report bugs at \url{https://github.com/DiegoSReco/enoeR/issues}
 }
 
 }
