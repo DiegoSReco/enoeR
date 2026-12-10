@@ -36,12 +36,23 @@
   is.list(x) && !is.data.frame(x) && any(vapply(x, is.data.frame, logical(1L)))
 }
 
+# Lower-case names and `cve_ent` -> `ent`, without modifying the input.
+# copy = FALSE makes a shallow copy (same column vectors, new column list):
+# only safe when the caller never changes values in place and the result is
+# later bound or subset into new vectors, as enoe_panel() does.
 #' @keywords internal
-.enoe_lower <- function(dt) {
-  dt <- data.table::copy(data.table::as.data.table(dt))
-  data.table::setnames(dt, tolower(names(dt)))
-  if ("cve_ent" %in% names(dt) && !"ent" %in% names(dt))
-    data.table::setnames(dt, "cve_ent", "ent")
+.enoe_lower <- function(dt, copy = TRUE) {
+  nms <- tolower(names(dt))
+  if ("cve_ent" %in% nms && !"ent" %in% nms) nms[nms == "cve_ent"] <- "ent"
+  if (copy) {
+    dt <- if (data.table::is.data.table(dt)) data.table::copy(dt)
+          else data.table::as.data.table(dt)
+    data.table::setnames(dt, nms)
+  } else {
+    cols <- as.list(dt)
+    names(cols) <- nms   # not setnames(): it could rename the input too
+    dt <- data.table::setDT(cols)
+  }
   dt
 }
 
@@ -68,8 +79,11 @@
 }
 
 #' @keywords internal
-.enoe_join_quarter <- function(q, level, filter_valid, checks) {
-  tbl <- lapply(Filter(is.data.frame, q), .enoe_lower)
+.enoe_join_quarter <- function(q, level, filter_valid, checks, copy = TRUE) {
+  used <- if (level == "person") c("sdem", "coe1t", "coe2t", "hog", "viv")
+          else c("hog", "viv")
+  tbl <- Filter(is.data.frame, q)
+  tbl <- lapply(tbl[names(tbl) %in% used], .enoe_lower, copy = copy)
 
   if (level == "person") {
     base_nm <- "sdem"
@@ -114,7 +128,7 @@
     keep <- if (level == "person") .eligible_person(base)
             else as.integer(base[["r_def"]]) == 0L
     add_check("filter_valid_dropped", base_nm, sum(!keep))
-    base <- base[keep]
+    if (!isTRUE(all(keep))) base <- base[keep]
   }
   n0 <- nrow(base)
   elig <- if (level == "person") .eligible_person(base) else rep(TRUE, n0)
@@ -124,25 +138,23 @@
     keys <- .join_keys(names(base), names(y), .tbl_level[[nm]], nm)
     y    <- dedupe(y, keys, nm)
 
-    dup_cols <- setdiff(intersect(names(base), names(y)), keys)
-    if (length(dup_cols) > 0L) data.table::set(y, j = dup_cols, value = NULL)
-
-    flag <- paste0(".in_", nm)
-    data.table::set(y, j = flag, value = TRUE)
-    base <- merge(base, y, by = keys, all.x = TRUE, sort = FALSE)
+    # Left join by reference: `y` has unique keys, so each base row has at
+    # most one match. Unlike merge(), the base table is never duplicated.
+    # Columns also present in the base table are taken from the base only.
+    idx <- y[base, on = keys, which = TRUE, mult = "first"]
+    for (col in setdiff(names(y), names(base)))
+      data.table::set(base, j = col, value = y[[col]][idx])
+    data.table::setcolorder(base, keys)   # same column order as merge()
 
     if (checks) {
       expected <- if (nm %in% c("coe1t", "coe2t")) elig else rep(TRUE, n0)
-      add_check("unmatched_rows", nm, sum(expected & is.na(base[[flag]])),
+      add_check("unmatched_rows", nm, sum(expected & is.na(idx)),
                 if (nm %in% c("coe1t", "coe2t")) "eligible persons without COE row"
                 else "rows without a match")
     }
-    data.table::set(base, j = flag, value = NULL)
+    tbl[[nm]] <- NULL
+    y <- NULL
   }
-
-  if (nrow(base) != n0)
-    stop(sprintf("Join changed the row count (%d -> %d); check the keys.",
-                 n0, nrow(base)), call. = FALSE)
 
   if (checks) {
     add_check("n_rows", base_nm, n0)

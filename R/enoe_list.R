@@ -55,34 +55,11 @@ enoe_list <- function(
     retry_wait  = 10L
 ) {
 
-  # ── 0. Validate ──────────────────────────────────────────────
   start_year <- as.integer(start_year)
   end_year   <- as.integer(end_year)
   start_q    <- as.integer(start_q)
   end_q      <- as.integer(end_q)
-
-  if (start_year > end_year)
-    stop("'start_year' must be <= 'end_year'.")
-  if (!start_q %in% 1L:4L || !end_q %in% 1L:4L)
-    stop("'start_q' and 'end_q' must be between 1 and 4.")
-  if (start_year == end_year && start_q > end_q)
-    stop("'start_q' must be <= 'end_q' when start_year == end_year.")
-
-  # ── 1. Build quarter grid ────────────────────────────────────
-  grid <- do.call(rbind, lapply(start_year:end_year, function(yr) {
-    qs <- if      (yr == start_year && yr == end_year) start_q:end_q
-          else if (yr == start_year)                    start_q:4L
-          else if (yr == end_year)                      1L:end_q
-          else                                          1L:4L
-    data.frame(year = yr, quarter = qs, stringsAsFactors = FALSE)
-  }))
- 
-  # Remove ETOE quarter
-  etoe <- grid$year == 2020L & grid$quarter == 2L
-  if (any(etoe)) {
-    message("  !  2020 Q2 excluded (ETOE period - no ENOE microdata).")
-    grid <- grid[!etoe, ]
-  }
+  grid <- .enoe_quarter_grid(start_year, end_year, start_q, end_q)
 
   total <- nrow(grid)
   if (total == 0L) stop("No valid quarters remain after filtering.")
@@ -146,6 +123,7 @@ enoe_list <- function(
       message(glue::glue("    OK {summary_str} | time={round(elapsed, 1)}s"))
     }
 
+    invisible(gc(verbose = FALSE))   # release the reader's temporary memory
     list(key = key, data = result, elapsed = elapsed)
   })
 
@@ -189,4 +167,34 @@ enoe_list <- function(
   )
 
   enoe_list_output
+}
+
+# Validated (year, quarter) grid; 2020 Q2 (ETOE, no ENOE) is left out.
+#' @keywords internal
+.enoe_quarter_grid <- function(start_year, end_year, start_q, end_q) {
+
+  if (start_year > end_year)
+    stop("'start_year' must be <= 'end_year'.")
+  if (!start_q %in% 1L:4L || !end_q %in% 1L:4L)
+    stop("'start_q' and 'end_q' must be between 1 and 4.")
+  if (start_year == end_year && start_q > end_q)
+    stop("'start_q' must be <= 'end_q' when start_year == end_year.")
+
+  # ── 1. Build quarter grid ────────────────────────────────────
+  grid <- do.call(rbind, lapply(start_year:end_year, function(yr) {
+    qs <- if      (yr == start_year && yr == end_year) start_q:end_q
+          else if (yr == start_year)                    start_q:4L
+          else if (yr == end_year)                      1L:end_q
+          else                                          1L:4L
+    data.frame(year = yr, quarter = qs, stringsAsFactors = FALSE)
+  }))
+ 
+  # Remove ETOE quarter
+  etoe <- grid$year == 2020L & grid$quarter == 2L
+  if (any(etoe)) {
+    message("  !  2020 Q2 excluded (ETOE period - no ENOE microdata).")
+    grid <- grid[!etoe, ]
+  }
+
+  grid
 }

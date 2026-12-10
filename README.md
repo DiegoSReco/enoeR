@@ -257,6 +257,32 @@ A COE record exists only for residents with `r_def = 00`, `c_res` 1 or 3 and
 `eda` 12-98. From 2020 Q3, `tipo` and `mes_cal` (and `ca` until 2021 Q2) are
 part of the keys.
 
+### Limited memory (Google Colab, Posit Cloud)
+
+`enoe_panel_load()` builds the same panel as `enoe_panel(enoe_list(...))`, one
+quarter at a time:
+
+```r
+panel <- enoe_panel_load(2023, 2024, level = "person", filter_valid = TRUE)
+
+# Smaller still: keep only the columns you need, and cache downloads on disk
+panel <- enoe_panel_load(2023, 2024, filter_valid = TRUE,
+                         vars = c("ingocup", "hrsocup", "anios_esc"),
+                         cache_dir = "enoe_cache")
+```
+
+Peak memory, SDEM persons 2023 Q1 - 2024 Q4 (8 quarters, 2.8 million rows,
+`filter_valid = TRUE`, R 4.5 on Windows, includes the R session):
+
+| Call | Peak | Panel size |
+|---|---|---|
+| `enoe_panel(enoe_list(...))` | 4.7 GB | 1.6 GB |
+| `enoe_panel_load()` | 2.7 GB | 1.6 GB |
+| `enoe_panel_load(vars = ...)`, 3 extra columns | 0.9 GB | 0.6 GB |
+
+R keeps a function's argument in memory until the function returns, so in
+`enoe_panel(enoe_list(...))` the raw quarters and the panel coexist.
+
 ### Transitions between labour states (formal, informal, desempleo, PNEA)
 
 ```r

@@ -13,6 +13,7 @@ export(enoe_meta)
 export(enoe_panel)
 export(enoe_panel_diagram)
 export(enoe_panel_flow)
+export(enoe_panel_load)
 export(enoe_panel_plot)
 export(enoe_panel_sankey)
 export(enoe_panel_transitions)
@@ -36,6 +37,8 @@ importFrom(data.table,
   fread,
   rbindlist,
   set,
+  setDT,
+  setattr,
   setnames,
   setorderv,
   shift

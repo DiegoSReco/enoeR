@@ -96,8 +96,9 @@
 #' p2 <- enoe_panel(q, level = "person")
 #' attr(p2, "enoe_checks")$retention
 #'
-#' @seealso [enoe_join()], [enoe_list()]
-#' @importFrom data.table rbindlist setorderv shift
+#' @seealso [enoe_join()], [enoe_list()]; [enoe_panel_load()] when memory is
+#'   limited.
+#' @importFrom data.table rbindlist setorderv shift setDT setattr
 #' @export
 enoe_panel <- function(enoe_list_output, level = c("person", "household"),
                        sample = c("all", "face_to_face", "phone"),
@@ -125,27 +126,71 @@ enoe_panel <- function(enoe_list_output, level = c("person", "household"),
     stop("Elements must be named 'enoe_{year}_t{quarter}'.")
   nms <- names(quarters)
   per <- .enoe_parse_period(nms)
+  filter_valid <- isTRUE(list(...)$filter_valid)
 
-  pieces <- lapply(seq_along(quarters), function(i) {
-    dt <- if (is_joined) .enoe_lower(quarters[[i]])
+  # Memory: R keeps a function argument alive until the function returns, so
+  # here the input and the panel coexist. enoe_panel_load() avoids that.
+  rm(src)
+  pieces <- vector("list", length(quarters))
+  for (i in seq_along(pieces)) {
+    # shallow copies are enough: the binding step allocates new vectors
+    dt <- if (is_joined) .enoe_lower(quarters[[i]], copy = FALSE)
           else .enoe_join_quarter(quarters[[i]], level,
-                                  filter_valid = isTRUE(list(...)$filter_valid),
-                                  checks = FALSE)
-    if (sample != "all") {
-      want <- if (sample == "phone") 2L else 1L
-      # no `tipo` column (before 2020 Q3) means face-to-face
-      keep <- if ("tipo" %in% names(dt)) dt[["tipo"]] %in% want
-              else rep(sample == "face_to_face", nrow(dt))
-      dt <- dt[keep]
-    }
-    yr <- per$year[i]; qt <- per$quarter[i]
-    data.table::set(dt, j = "period", value = nms[i])
-    data.table::set(dt, j = "year", value = yr)
-    data.table::set(dt, j = "quarter", value = qt)
-    data.table::set(dt, j = "period_idx", value = yr * 4L + qt - 1L)
-    dt
-  })
-  panel <- data.table::rbindlist(pieces, use.names = TRUE, fill = TRUE)
+                                  filter_valid = filter_valid,
+                                  checks = FALSE, copy = FALSE)
+    pieces[[i]] <- .enoe_panel_piece(dt, nms[i], per$year[i], per$quarter[i],
+                                     sample)
+    dt <- NULL
+    invisible(gc(verbose = FALSE))
+  }
+  rm(quarters)
+
+  .enoe_panel_stack(environment(), level, phone_month, min_waves)
+}
+
+
+# One joined quarter -> list of columns with the period columns added.
+#' @keywords internal
+.enoe_panel_piece <- function(dt, name, yr, qt, sample) {
+  if (sample != "all") {
+    want <- if (sample == "phone") 2L else 1L
+    # no `tipo` column (before 2020 Q3) means face-to-face
+    keep <- if ("tipo" %in% names(dt)) dt[["tipo"]] %in% want
+            else rep(sample == "face_to_face", nrow(dt))
+    dt <- dt[keep]
+  }
+  data.table::set(dt, j = "period", value = name)
+  data.table::set(dt, j = "year", value = yr)
+  data.table::set(dt, j = "quarter", value = qt)
+  data.table::set(dt, j = "period_idx", value = yr * 4L + qt - 1L)
+  as.list(dt)
+}
+
+
+# Stack the pieces and build the panel. `env` holds the list `pieces`; it is
+# taken out of `env` so that its columns can be released as they are bound.
+#' @keywords internal
+.enoe_panel_stack <- function(env, level, phone_month, min_waves) {
+  pieces <- env$pieces
+  rm("pieces", envir = env)
+
+  # Same result as rbindlist(pieces, use.names = TRUE, fill = TRUE), built one
+  # column at a time and releasing each input column once bound, so the stacked
+  # table and the pieces are never in memory together.
+  n_rows <- vapply(pieces, function(p) length(p[[1L]]), integer(1L))
+  cols <- unique(unlist(lapply(pieces, names)))
+  panel <- stats::setNames(vector("list", length(cols)), cols)
+  for (j in seq_along(cols)) {
+    col <- cols[j]
+    panel[[j]] <- data.table::rbindlist(lapply(seq_along(pieces), function(i) {
+      v <- pieces[[i]][[col]]
+      list(v = if (is.null(v)) rep(NA, n_rows[i]) else v)
+    }))[["v"]]
+    for (i in seq_along(pieces)) pieces[[i]][[col]] <- NULL
+    if (j %% 20L == 0L) invisible(gc(verbose = FALSE))
+  }
+  rm(pieces)
+  data.table::setDT(panel)
 
   id_cols <- .level_keys[[level]]
   miss <- setdiff(id_cols, names(panel))
@@ -156,6 +201,7 @@ enoe_panel <- function(enoe_list_output, level = c("person", "household"),
   # key can come back with n_ent = 1 for a different household or person.
   data.table::set(panel, j = "slot_id",
                   value = do.call(paste, c(id_parts, sep = "-")))
+  rm(id_parts)
   # From 2023 the phone sample (tipo == 2) is its own rotating sample whose
   # keys repeat those of other (face-to-face) dwellings: keep it apart.
   if ("tipo" %in% names(panel)) {
@@ -163,6 +209,7 @@ enoe_panel <- function(enoe_list_output, level = c("person", "household"),
     if (any(sep2))
       data.table::set(panel, i = which(sep2), j = "slot_id",
                       value = paste0(panel[["slot_id"]][sep2], "-t2"))
+    rm(sep2)
   }
 
   # Phone households can have up to three monthly records per quarter
@@ -174,34 +221,45 @@ enoe_panel <- function(enoe_list_output, level = c("person", "household"),
     extra <- duplicated(panel, by = c("slot_id", "period_idx")) &
       panel[["tipo"]] %in% 2L
     n_phone_multi <- sum(extra)
-    if (n_phone_multi > 0L) panel <- panel[!extra]
+    if (n_phone_multi > 0L) panel <- .enoe_keep_rows(environment(), !extra)
+    rm(extra)
   }
 
   # Remaining duplicates on (slot, quarter)
-  n_dup <- sum(duplicated(panel, by = c("slot_id", "period_idx")))
+  dup <- duplicated(panel, by = c("slot_id", "period_idx"))
+  n_dup <- sum(dup)
   if (n_dup > 0L) {
     warning(sprintf("%d duplicated (slot_id, period) row(s); keeping the first.",
                     n_dup), call. = FALSE)
-    panel <- unique(panel, by = c("slot_id", "period_idx"))
+    panel <- .enoe_keep_rows(environment(), !dup)
   }
+  rm(dup)
 
   data.table::setorderv(panel, c("slot_id", "period_idx"))
 
+  # Rows are now sorted by (slot_id, period_idx), so ids are contiguous blocks
+  # and the within-id lags are computed on whole vectors (no grouping by
+  # millions of ids). `first` marks the first row of each block.
   flags <- list()
   has_nent <- "n_ent" %in% names(panel)
+  first <- !duplicated(panel[["slot_id"]])
   if (has_nent) {
+    nent <- as.integer(panel[["n_ent"]])
     # n_ent counts months for ENOE-N phone records (2020 Q3 - 2022 Q4):
     # those pairs cannot be judged and do not split spells.
     enoen_phone <- if ("tipo" %in% names(panel))
       panel[["tipo"]] %in% 2L & panel[["year"]] <= 2022L else rep(FALSE, nrow(panel))
-    data.table::set(panel, j = ".enoen_phone", value = enoen_phone)
+    unjudged <- enoen_phone | data.table::shift(enoen_phone, fill = FALSE)
+    rm(enoen_phone)
     # A new spell starts when n_ent does not advance by the calendar gap
-    panel[, spell := {
-      g   <- period_idx - data.table::shift(period_idx)
-      brk <- (as.integer(n_ent) - data.table::shift(as.integer(n_ent))) != g
-      brk[.enoen_phone | data.table::shift(.enoen_phone, fill = FALSE)] <- NA
-      cumsum(brk %in% TRUE) + 1L
-    }, by = slot_id]
+    brk <- (nent - data.table::shift(nent)) !=
+      (panel[["period_idx"]] - data.table::shift(panel[["period_idx"]]))
+    brk <- brk %in% TRUE & !unjudged & !first
+    breaks <- cumsum(brk)
+    rm(brk)
+    data.table::set(panel, j = "spell",
+                    value = breaks - breaks[first][cumsum(first)] + 1L)
+    rm(breaks)
     flags$n_ent_spell_breaks <- sum(panel$spell > 1L & !duplicated(panel, by = c("slot_id", "spell")))
   } else {
     data.table::set(panel, j = "spell", value = 1L)
@@ -210,34 +268,44 @@ enoe_panel <- function(enoe_list_output, level = c("person", "household"),
   }
   data.table::set(panel, j = "panel_id",
                   value = paste0(panel$slot_id, "#", panel$spell))
-  panel[, `:=`(
-    wave  = seq_len(.N),
-    n_obs = .N,
-    gap   = period_idx - data.table::shift(period_idx)
-  ), by = panel_id]
+
+  first <- !duplicated(panel[["panel_id"]])
+  starts <- which(first)
+  size <- diff(c(starts, nrow(panel) + 1L))
+  data.table::set(panel, j = "wave", value = sequence(size))
+  data.table::set(panel, j = "n_obs", value = rep.int(size, size))
+  gap <- panel[["period_idx"]] - data.table::shift(panel[["period_idx"]])
+  gap[starts] <- NA_integer_
+  data.table::set(panel, j = "gap", value = gap)
+  rm(first, size)
 
   if (has_nent) {
-    panel[, n_ent_ok := {
-      ok <- (as.integer(n_ent) - data.table::shift(as.integer(n_ent))) == gap
-      ok[.enoen_phone | data.table::shift(.enoen_phone, fill = FALSE)] <- NA
-      ok
-    }, by = panel_id]
-    data.table::set(panel, j = ".enoen_phone", value = NULL)
-    flags$n_ent_inconsistent <- sum(panel$n_ent_ok %in% FALSE)
+    ok <- (nent - data.table::shift(nent)) == gap
+    ok[unjudged] <- NA
+    ok[starts] <- NA
+    data.table::set(panel, j = "n_ent_ok", value = ok)
+    flags$n_ent_inconsistent <- sum(ok %in% FALSE)
+    rm(ok, nent, unjudged)
   }
   if (level == "person" && "eda" %in% names(panel)) {
-    panel[, age_ok := {
-      d <- as.integer(eda) - data.table::shift(as.integer(eda))
-      d >= 0L & d <= gap %/% 4L + 1L
-    }, by = panel_id]
+    d <- as.integer(panel[["eda"]])
+    d <- d - data.table::shift(d)
+    d[starts] <- NA_integer_
+    data.table::set(panel, j = "age_ok", value = d >= 0L & d <= gap %/% 4L + 1L)
     flags$age_inconsistent <- sum(panel$age_ok %in% FALSE)
+    rm(d)
   }
   if (level == "person" && "sex" %in% names(panel)) {
-    panel[, sex_ok := sex == data.table::shift(sex), by = panel_id]
+    same <- panel[["sex"]] == data.table::shift(panel[["sex"]])
+    same[starts] <- NA
+    data.table::set(panel, j = "sex_ok", value = same)
     flags$sex_inconsistent <- sum(panel$sex_ok %in% FALSE)
+    rm(same)
   }
+  rm(gap, starts)
 
-  if (min_waves > 1L) panel <- panel[n_obs >= min_waves]
+  if (min_waves > 1L)
+    panel <- .enoe_keep_rows(environment(), panel[["n_obs"]] >= min_waves)
 
   # Retention between consecutive quarters (ceiling is 4/5 by design)
   idx <- sort(unique(panel$period_idx))
@@ -252,14 +320,33 @@ enoe_panel <- function(enoe_list_output, level = c("person", "household"),
     )
   }))
 
-  ids <- unique(panel, by = "panel_id")
-  attr(panel, "enoe_checks") <- list(
+  # one n_obs per panel_id (its first wave); no copy of the whole panel
+  ids <- data.table::data.table(n_obs = panel$n_obs[panel$wave == 1L])
+  data.table::setattr(panel, "enoe_checks", list(
     duplicates         = n_dup,
     phone_months_dropped = n_phone_multi,
     rows_by_period     = panel[, .N, by = period],
     n_obs_distribution = ids[, .N, by = n_obs][order(n_obs)],
     retention          = retention,
     flags              = flags
-  )
+  ))
+  invisible(gc(verbose = FALSE))
   panel
+}
+
+
+# panel[keep], one column at a time: the peak is one extra column instead of a
+# second copy of the panel. `env` is the frame that holds `panel`; its binding
+# is removed so that each old column can be freed as it is replaced.
+#' @keywords internal
+.enoe_keep_rows <- function(env, keep) {
+  i <- which(keep)   # evaluate `keep` while `panel` still exists
+  cols <- as.list(env$panel)
+  rm("panel", envir = env)
+  for (j in seq_along(cols)) {
+    cols[[j]] <- data.table::setDT(list(v = cols[[j]]))[i][["v"]]
+    if (j %% 20L == 0L) invisible(gc(verbose = FALSE))
+  }
+  data.table::setDT(cols)
+  cols
 }
