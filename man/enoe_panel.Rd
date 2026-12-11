@@ -116,5 +116,6 @@ attr(p2, "enoe_checks")$retention
 
 }
 \seealso{
-\code{\link[=enoe_join]{enoe_join()}}, \code{\link[=enoe_list]{enoe_list()}}
+\code{\link[=enoe_join]{enoe_join()}}, \code{\link[=enoe_list]{enoe_list()}}; \code{\link[=enoe_panel_load]{enoe_panel_load()}} when memory is
+limited.
 }

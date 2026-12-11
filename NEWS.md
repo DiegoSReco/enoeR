@@ -25,6 +25,15 @@
 
 ## New features
 
+* `enoe_panel_load()`: downloads and builds the panel one quarter at a time,
+  for machines with limited RAM. Same output as `enoe_panel(enoe_list(...))`;
+  optional `vars` (keep only some columns) and `cache_dir`.
+* `enoe_panel()` and `enoe_join()` use less memory and `enoe_panel()` is much
+  faster, with identical output: tables are no longer copied twice, joins add
+  columns by reference instead of `merge()`, quarters are stacked column by
+  column, and within-id variables are computed on the sorted vectors instead of
+  grouping by id. On 4 quarters of SDEM, peak memory fell from 3.0 to 2.1 GB
+  and time from 181 to 14 s.
 * `enoe_panel_transitions()`: weighted transitions of persons between
   consecutive quarters of an `enoe_panel()` among *formal* (`clase2 == 1` and
   `emp_ppal == 2`), *informal* (`emp_ppal == 1`), *desempleo* (`clase2 == 2`)
