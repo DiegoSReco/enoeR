@@ -88,6 +88,21 @@
   out
 }
 
+# Weight and strata names changed in 2020 Q3 (ENOE-N): rows of earlier quarters
+# take `old` (fac, est_d), later rows keep `new` (fac_tri, est_d_tri).
+#' @keywords internal
+.era_column <- function(panel, new, old) {
+  has <- c(new, old) %in% names(panel)
+  if (!any(has)) return(NULL)
+  if (!has[1L]) return(panel[[old]])
+  x <- panel[[new]]
+  if (has[2L]) {
+    i <- which(is.na(x) & panel[["period_idx"]] < 2020L * 4L + 2L)
+    x[i] <- panel[[old]][i]
+  }
+  x
+}
+
 # Universe: INEGI general criterion r_def = 00, c_res 1 or 3, age range.
 #' @keywords internal
 .tr_universe <- function(dt, age) {
@@ -184,8 +199,8 @@
 #'   `r_def` and `c_res` are used when present.
 #' @param age Integer vector of length 2: age range of the universe, inclusive.
 #'   Default `c(15, 98)`.
-#' @param weight Name of the weight column. Default: `fac_tri` if present,
-#'   otherwise `fac`.
+#' @param weight Name of the weight column. Default (`NULL`): `fac_tri` from
+#'   2020 Q3 and `fac` in earlier quarters.
 #' @param entrants `"weighted"` (default): entrants weighted with the
 #'   destination weight and origin shares built from `n_dest`. `"residual"`:
 #'   flows with origin weights and entrants as the residual of the
@@ -193,8 +208,8 @@
 #' @param se Logical. Add design-based standard errors of the shares. Default
 #'   `FALSE`.
 #' @param psu,strata Names of the design columns used when `se = TRUE`.
-#'   Defaults `"upm"` and `"est_d_tri"` (SDEM 2020 Q3 onwards; use `"est_d"`
-#'   before).
+#'   Defaults `"upm"` and, for `strata = NULL`, `est_d_tri` from 2020 Q3 and
+#'   `est_d` in earlier quarters.
 #'
 #' @return A `data.table`, one row per `(from_period, to_period, from_state,
 #'   to_state)` with `from_idx`, `to_idx` (`year * 4 + quarter - 1`),
@@ -230,7 +245,7 @@
 enoe_panel_transitions <- function(panel, age = c(15L, 98L), weight = NULL,
                                    entrants = c("weighted", "residual"),
                                    se = FALSE, psu = "upm",
-                                   strata = "est_d_tri") {
+                                   strata = NULL) {
   entrants <- match.arg(entrants)
   need <- c("panel_id", "period_idx", "eda", "clase1", "clase2", "emp_ppal")
   miss <- setdiff(need, names(panel))
@@ -240,13 +255,22 @@ enoe_panel_transitions <- function(panel, age = c(15L, 98L), weight = NULL,
   age <- as.integer(age)
   if (length(age) != 2L || anyNA(age) || age[1L] > age[2L])
     stop("'age' must be two integers c(min, max).")
-  if (is.null(weight)) weight <- intersect(c("fac_tri", "fac"), names(panel))[1L]
-  if (is.na(weight) || !weight %in% names(panel))
+  if (is.null(weight)) {
+    w <- .era_column(panel, "fac_tri", "fac")
+    used <- intersect(c("fac_tri", "fac"), names(panel))
+    weight <- if (length(used) == 2L) "fac_tri (fac before 2020 Q3)" else used
+  } else {
+    w <- if (weight %in% names(panel)) panel[[weight]]
+  }
+  if (is.null(w))
     stop("No weight column found; set 'weight' (fac_tri or fac).")
   if (se) {
     if (!requireNamespace("survey", quietly = TRUE))
       stop("Package 'survey' is needed for se = TRUE: install.packages(\"survey\").")
-    miss <- setdiff(c(psu, strata), names(panel))
+    st <- if (is.null(strata)) .era_column(panel, "est_d_tri", "est_d")
+          else if (strata %in% names(panel)) panel[[strata]]
+    miss <- c(setdiff(psu, names(panel)),
+              if (is.null(st)) { if (is.null(strata)) "est_d_tri / est_d" else strata })
     if (length(miss) > 0L)
       stop("Design column(s) not in 'panel': ", paste(miss, collapse = ", "),
            ". Set 'psu' / 'strata'.")
@@ -255,19 +279,21 @@ enoe_panel_transitions <- function(panel, age = c(15L, 98L), weight = NULL,
   d <- data.table::data.table(
     panel_id   = panel[["panel_id"]],
     period_idx = as.integer(panel[["period_idx"]]),
-    w          = as.numeric(panel[[weight]]),
+    w          = as.numeric(w),
     in_u       = .tr_universe(panel, age),
     state      = .labor_state(panel[["clase1"]], panel[["clase2"]],
                               panel[["emp_ppal"]])
   )
   if (se) {
     d$psu    <- panel[[psu]]
-    d$strata <- panel[[strata]]
+    d$strata <- st
   }
   if (anyDuplicated(d, by = c("panel_id", "period_idx")))
     stop("Duplicated (panel_id, period_idx) rows: build the panel with enoe_panel().")
   if (anyNA(d$w[d$in_u]))
-    stop(sprintf("'%s' has missing values in the universe.", weight))
+    stop(sprintf("'%s' has missing values in the universe in %s.", weight,
+                 paste(.period_label(sort(unique(d$period_idx[d$in_u & is.na(d$w)]))),
+                       collapse = ", ")))
 
   idx     <- sort(unique(d$period_idx))
   origins <- idx[(idx + 1L) %in% idx]
