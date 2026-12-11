@@ -179,3 +179,29 @@ test_that("design-based SEs are added with se = TRUE", {
   expect_true(all(is.na(tr[from_state == "entra_panel", se_share_of_origin])))
   expect_false(anyNA(tr[from_state == "formal", se_share_of_origin]))
 })
+
+test_that("fac is used before 2020 Q3 and fac_tri from then on", {
+  p <- enoe_panel(enoe_toy, level = "person", filter_valid = TRUE)
+  # shift the quarters so that only the first one falls before 2020 Q3
+  p <- p[period_idx %in% sort(unique(period_idx))[1:3]]
+  first <- min(p$period_idx)
+  set(p, j = "period_idx", value = p$period_idx - first + 2020L * 4L + 1L)
+  ref <- copy(p)
+  old <- p$period_idx < 2020L * 4L + 2L
+  set(p, j = "fac", value = ifelse(old, p$fac_tri, NA_integer_))
+  set(p, j = "est_d", value = ifelse(old, p$est_d_tri, NA_integer_))
+  set(p, i = which(old), j = "fac_tri", value = NA_integer_)
+  set(p, i = which(old), j = "est_d_tri", value = NA_integer_)
+
+  a <- suppressMessages(enoe_panel_transitions(ref))
+  b <- suppressMessages(enoe_panel_transitions(p))
+  expect_equal(b$n, a$n)
+  expect_equal(attr(b, "enoe_transitions")$weight, "fac_tri (fac before 2020 Q3)")
+  # an explicit column is used as it is
+  expect_error(suppressMessages(enoe_panel_transitions(p, weight = "fac_tri")),
+               "missing values in the universe")
+  skip_if_not_installed("survey")
+  a <- suppressMessages(enoe_panel_transitions(ref, se = TRUE))
+  b <- suppressMessages(enoe_panel_transitions(p, se = TRUE))
+  expect_equal(b$se_share_of_origin, a$se_share_of_origin)
+})

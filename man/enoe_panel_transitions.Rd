@@ -11,7 +11,7 @@ enoe_panel_transitions(
   entrants = c("weighted", "residual"),
   se = FALSE,
   psu = "upm",
-  strata = "est_d_tri"
+  strata = NULL
 )
 }
 \arguments{
@@ -22,8 +22,8 @@ enoe_panel_transitions(
 \item{age}{Integer vector of length 2: age range of the universe, inclusive.
 Default \code{c(15, 98)}.}
 
-\item{weight}{Name of the weight column. Default: \code{fac_tri} if present,
-otherwise \code{fac}.}
+\item{weight}{Name of the weight column. Default (\code{NULL}): \code{fac_tri} from
+2020 Q3 and \code{fac} in earlier quarters.}
 
 \item{entrants}{\code{"weighted"} (default): entrants weighted with the
 destination weight and origin shares built from \code{n_dest}. \code{"residual"}:
@@ -34,8 +34,8 @@ destination stock (see Details).}
 \code{FALSE}.}
 
 \item{psu, strata}{Names of the design columns used when \code{se = TRUE}.
-Defaults \code{"upm"} and \code{"est_d_tri"} (SDEM 2020 Q3 onwards; use \code{"est_d"}
-before).}
+Defaults \code{"upm"} and, for \code{strata = NULL}, \code{est_d_tri} from 2020 Q3 and
+\code{est_d} in earlier quarters.}
 }
 \value{
 A \code{data.table}, one row per \verb{(from_period, to_period, from_state, to_state)} with \code{from_idx}, \code{to_idx} (\code{year * 4 + quarter - 1}),

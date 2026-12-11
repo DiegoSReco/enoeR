@@ -23,6 +23,13 @@
   imported `:=`, `.N` and `utils::unzip()`.
 * Package URLs point to <https://github.com/DiegoSReco/enoeR>.
 
+## Bug fixes
+
+* `enoe_panel_transitions()` no longer fails with "'fac_tri' has missing values
+  in the universe" on panels that mix quarters before and after 2020 Q3: it
+  uses `fac` / `est_d` before and `fac_tri` / `est_d_tri` from then on, as
+  documented. The default of `strata` is now `NULL`.
+
 ## New features
 
 * `enoe_panel_load()`: downloads and builds the panel one quarter at a time,
